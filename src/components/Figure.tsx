@@ -38,14 +38,33 @@ export default function Figure({ data }: { data: FigureData }) {
   if (data.type === "triangle") {
     const { a, b, c } = triangulo(data.sides);
     const [ab, ac, bc] = data.sides;
-    const rotulo = (p: Ponto, texto: string) => (
-      <text key={texto + p.x} x={p.x} y={p.y} fontSize={12} fill={tinta} textAnchor="middle" dominantBaseline="middle">
-        {texto}
-      </text>
-    );
-    const mAB = pontoMedio(a, b);
-    const mAC = pontoMedio(a, c);
-    const mBC = pontoMedio(b, c);
+    const centroide = { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 };
+    // Rótulo para FORA da aresta (normal que afasta do centroide), com halo da cor do papel:
+    // o número nunca cai sobre o traço nem é cortado pela borda do SVG.
+    const rotulo = (p: Ponto, q: Ponto, texto: string) => {
+      const m = pontoMedio(p, q);
+      const dir = direcao(centroide, m);
+      const x = Math.min(216, Math.max(24, m.x + dir.x * 16));
+      const y = Math.min(150, Math.max(14, m.y + dir.y * 16));
+      return (
+        <text
+          key={texto}
+          x={x}
+          y={y}
+          fontSize={13}
+          fontWeight={700}
+          fill={tinta}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          stroke="#fffdf8"
+          strokeWidth={4}
+          paintOrder="stroke"
+          strokeLinejoin="round"
+        >
+          {texto}
+        </text>
+      );
+    };
     const u = direcao(a, b);
     const v = direcao(a, c);
     const s = 14;
@@ -65,9 +84,9 @@ export default function Figure({ data }: { data: FigureData }) {
             strokeWidth={1.5}
           />
         ) : null}
-        {rotulo({ x: mAB.x, y: mAB.y + 14 }, `${ab} cm`)}
-        {rotulo({ x: mAC.x - 20, y: mAC.y }, `${ac} cm`)}
-        {rotulo({ x: mBC.x + 14, y: mBC.y - 4 }, `${bc} cm`)}
+        {rotulo(a, b, `${ab} cm`)}
+        {rotulo(a, c, `${ac} cm`)}
+        {rotulo(b, c, `${bc} cm`)}
       </svg>
     );
   }
@@ -92,7 +111,7 @@ export default function Figure({ data }: { data: FigureData }) {
         <text x={x0 + w / 2} y={y0 + h + 18} fontSize={12} fill={tinta} textAnchor="middle">
           {data.base} cm
         </text>
-        <text x={x0 - 8} y={y0 + h / 2} fontSize={12} fill={tinta} textAnchor="middle" dominantBaseline="middle">
+        <text x={Math.max(22, x0 - 10)} y={y0 + h / 2} fontSize={12} fill={tinta} textAnchor="middle" dominantBaseline="middle">
           {data.height} cm
         </text>
       </svg>

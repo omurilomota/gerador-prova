@@ -30,7 +30,18 @@ export default function App() {
   const [quantidades, setQuantidades] = useState<Record<string, number>>(QUANTIDADES_INICIAIS);
   const [incluirHistoria, setIncluirHistoria] = useState(true);
   const [mostrarGabarito, setMostrarGabarito] = useState(true);
-  const [prova, setProva] = useState<Prova | null>(null);
+  const [prova, setProva] = useState<Prova>(() =>
+    montarProva({
+      seed: "2026-marco-turma-9a",
+      selecao: [
+        { tema: "pitagoras", quantidade: 2 },
+        { tema: "raiz-quadrada-perfeita", quantidade: 2 },
+      ],
+      dificuldade: "medio",
+      incluirHistoria: true,
+      historia: { protagonista: "Ana" },
+    }),
+  );
   const [erro, setErro] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
 
@@ -84,7 +95,6 @@ export default function App() {
   function gerar() {
     if (selecao.length === 0) {
       setErro("Escolha pelo menos um tema de matemática com quantidade maior que zero.");
-      setProva(null);
       return;
     }
     setErro(null);
@@ -131,15 +141,15 @@ export default function App() {
 
   return (
     <div className="wrap">
-      <header>
-        <h1>Gerador de Prova</h1>
-        <p>
-          Monte a prova do seu jeito: escolha tema, quantidade, dificuldade e figura — o sistema
-          sorteia números, nomes e valores inéditos a cada semente. Mesma semente refaz a mesma prova;
-          outra versão (A, B, C…) não copia a do vizinho porque as questões nem existem em site nenhum antes de serem geradas.
-        </p>
+      <header className="topbar-simple">
+        <div>
+          <h1>Gerador de Prova</h1>
+          <p>Monte, gere outra versão pela semente e imprima com gabarito.</p>
+        </div>
+        <p className="topbar-note">sem IA · questão inédita a cada semente</p>
       </header>
 
+      <div className="builder-layout">
       <section className="controls no-print" aria-label="Montar prova">
         <div className="controls-row">
           <div className="field">
@@ -306,10 +316,11 @@ export default function App() {
           ) : null}
         </main>
       ) : (
-        <p style={{ marginTop: 24, color: "var(--muted)" }}>
+        <p style={{ color: "var(--muted)" }}>
           Escolha os temas acima e clique em <strong>Gerar prova</strong>. Dica anti-cópia: uma semente por versão (…-versao-a, …-versao-b) e uma prova por aluno ou por fileira.
         </p>
       )}
+      </div>
 
       <section className="prompt-box no-print" aria-labelledby="modo-ia">
         <h2 id="modo-ia">Quer outro tema ou formato? Gere com IA externa (um clique)</h2>
