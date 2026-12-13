@@ -1,3 +1,4 @@
+import { BANCAS, gerarItensHistoria, type BancaId, type HistoriaItem } from "./bancas";
 import { gerarPorTemas, TEMA_LABELS, type Difficulty, type Question, type SelecaoTema } from "./math";
 import { criarRng } from "./rng";
 import { gerarHistoria, TEMAS_HISTORIA, type Story, type StoryConfig } from "./story";
@@ -6,6 +7,8 @@ export type Prova = {
   seed: string;
   math: Question[];
   story: Story | null;
+  itensHistoria: HistoriaItem[];
+  banca: BancaId;
   difficulty: Difficulty;
 };
 
@@ -15,6 +18,8 @@ export type ProvaOpcoes = {
   dificuldade: Difficulty;
   incluirHistoria: boolean;
   historia: StoryConfig;
+  banca?: BancaId;
+  quantidadeHistoriaItens?: number;
 };
 
 /** Monta a prova inteira a partir de uma única seed: reprodutível e única por versão. */
@@ -22,7 +27,9 @@ export function montarProva(opcoes: ProvaOpcoes): Prova {
   const rng = criarRng(opcoes.seed || "prova");
   const math = gerarPorTemas(rng, opcoes.selecao, opcoes.dificuldade);
   const story = opcoes.incluirHistoria ? gerarHistoria(rng, opcoes.historia) : null;
-  return { seed: opcoes.seed, math, story, difficulty: opcoes.dificuldade };
+  const banca = opcoes.banca ?? "enem";
+  const itensHistoria = gerarItensHistoria(rng, opcoes.quantidadeHistoriaItens ?? 0, banca);
+  return { seed: opcoes.seed, math, story, itensHistoria, banca, difficulty: opcoes.dificuldade };
 }
 
 export type PromptExtra = {
@@ -47,7 +54,7 @@ export function montarPromptIA(opcoes: ProvaOpcoes, extra: PromptExtra = {}): st
 
   const partes = [
     "PAPEL: Você é um professor experiente do Ensino Fundamental II, no Brasil, preparando material escolar confiável.",
-    `CONTEXTO: Turma/ano: ${extra.turma?.trim() || "(não informado)"}. Dificuldade: ${opcoes.dificuldade}. Tempo de prova: ${extra.tempo?.trim() || "(não informado)"}.`,
+    `CONTEXTO: Turma/ano: ${extra.turma?.trim() || "(não informado)"}. Dificuldade: ${opcoes.dificuldade}. Tempo de prova: ${extra.tempo?.trim() || "(não informado)"}. Perfil de banca: ${BANCAS[opcoes.banca ?? "enem"].rotulo} (${BANCAS[opcoes.banca ?? "enem"].estilo}).`,
     `OBJETIVO (por que esta prova): ${extra.objetivo?.trim() || "Prova mensal inédita para evitar cópia: cada aluno recebe uma versão com números e nomes diferentes."}`,
     `TAREFA: Monte uma prova de MATEMÁTICA com exatamente estes exercícios: ${temas || "(temas a seu critério, variados)"}. Cada exercício com números diferentes dos de livro (nada de cópia conhecida), enunciado curto e resposta conferível à mão. Se o tema envolver figura (triângulo, retângulo, círculo), descreva a figura de forma que eu possa desenhá-la igual à resposta.`,
   ];

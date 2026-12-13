@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import Figure from "@/components/Figure";
+import { BANCAS, type BancaId } from "@/lib/bancas";
 import { TEMA_LABELS, type Difficulty, type SelecaoTema } from "@/lib/math";
 import { montarPromptIA, montarProva, type Prova, type PromptExtra } from "@/lib/prova";
 import {
@@ -29,6 +30,8 @@ export default function App() {
   const [dificuldade, setDificuldade] = useState<Difficulty>("medio");
   const [quantidades, setQuantidades] = useState<Record<string, number>>(QUANTIDADES_INICIAIS);
   const [incluirHistoria, setIncluirHistoria] = useState(true);
+  const [banca, setBanca] = useState<BancaId>("enem");
+  const [qtdHistoria, setQtdHistoria] = useState(2);
   const [mostrarGabarito, setMostrarGabarito] = useState(true);
   const [prova, setProva] = useState<Prova>(() =>
     montarProva({
@@ -40,6 +43,8 @@ export default function App() {
       dificuldade: "medio",
       incluirHistoria: true,
       historia: { protagonista: "Ana" },
+      banca: "enem",
+      quantidadeHistoriaItens: 2,
     }),
   );
   const [erro, setErro] = useState<string | null>(null);
@@ -82,8 +87,8 @@ export default function App() {
   }, [protagonista, temaHistoria, idadeTxt, amigo, cor, lugar, objeto, animal]);
 
   const opcoes = useMemo(
-    () => ({ seed, selecao, dificuldade, incluirHistoria, historia: historiaConfig }),
-    [seed, selecao, dificuldade, incluirHistoria, historiaConfig],
+    () => ({ seed, selecao, dificuldade, incluirHistoria, historia: historiaConfig, banca, quantidadeHistoriaItens: qtdHistoria }),
+    [seed, selecao, dificuldade, incluirHistoria, historiaConfig, banca, qtdHistoria],
   );
 
   const promptExtra: PromptExtra = useMemo(
@@ -163,6 +168,21 @@ export default function App() {
               <option value="medio">Médio</option>
               <option value="desafio">Desafio</option>
             </select>
+          </div>
+          <div className="field" style={{ flex: "0 1 190px" }}>
+            <label htmlFor="banca">Perfil de banca (História)</label>
+            <select id="banca" value={banca} onChange={(e) => setBanca(e.target.value as BancaId)}>
+              {Object.values(BANCAS).map((perfil) => (
+                <option key={perfil.id} value={perfil.id}>{perfil.rotulo}</option>
+              ))}
+            </select>
+          </div>
+          <div className="field" style={{ flex: "0 1 150px" }}>
+            <label htmlFor="qtdHistoria">Itens de História</label>
+            <input
+              id="qtdHistoria" type="number" min={0} max={10} value={qtdHistoria}
+              onChange={(e) => setQtdHistoria(Math.max(0, Math.min(10, Number(e.target.value) || 0)))}
+            />
           </div>
           <label className="checkbox">
             <input type="checkbox" checked={incluirHistoria} onChange={(e) => setIncluirHistoria(e.target.checked)} />
@@ -296,6 +316,25 @@ export default function App() {
             </>
           ) : null}
 
+          {prova.itensHistoria.length > 0 ? (
+            <>
+              <h3>Parte 3 — História · estilo {BANCAS[prova.banca].rotulo}</h3>
+              <div className="hist-itens">
+                {prova.itensHistoria.map((item) => (
+                  <article key={item.id} className="hist-item">
+                    <p className="hist-estimulo">{item.estimulo}</p>
+                    <p className="hist-comando">{item.comando}</p>
+                    <ol type="A" className="hist-alts">
+                      {item.alternativas.map((alt) => (
+                        <li key={alt}>{alt}</li>
+                      ))}
+                    </ol>
+                  </article>
+                ))}
+              </div>
+            </>
+          ) : null}
+
           {mostrarGabarito ? (
             <section className="answer-key" aria-label="Gabarito do professor">
               <h3>Gabarito (somente do professor)</h3>
@@ -309,6 +348,12 @@ export default function App() {
                 {prova.story?.questions.map((q) => (
                   <li key={q.question}>
                     {q.question} <strong>{q.answer}</strong>
+                  </li>
+                ))}
+                {prova.itensHistoria.map((item) => (
+                  <li key={item.id}>
+                    História ({item.tema}): <strong>{item.gabarito}) {item.corretaTexto}</strong>
+                    <span className="solution">{item.explicacao}</span>
                   </li>
                 ))}
               </ol>

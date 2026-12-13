@@ -39,19 +39,23 @@ export default function Figure({ data }: { data: FigureData }) {
     const { a, b, c } = triangulo(data.sides);
     const [ab, ac, bc] = data.sides;
     const centroide = { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 };
-    // Rótulo para FORA da aresta (normal que afasta do centroide), com halo da cor do papel:
-    // o número nunca cai sobre o traço nem é cortado pela borda do SVG.
+    // Rótulo paralelo à aresta, para FORA dela (normal que afasta do centroide),
+    // com halo da cor do papel: como desenho técnico — nunca sobre o traço,
+    // e em triângulo fino os rótulos das laterais não se sobrepõem.
     const rotulo = (p: Ponto, q: Ponto, texto: string) => {
       const m = pontoMedio(p, q);
       const dir = direcao(centroide, m);
-      const x = Math.min(216, Math.max(24, m.x + dir.x * 16));
-      const y = Math.min(150, Math.max(14, m.y + dir.y * 16));
+      const x = Math.min(220, Math.max(20, m.x + dir.x * 15));
+      const y = Math.min(152, Math.max(12, m.y + dir.y * 15));
+      let angulo = (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI;
+      if (angulo > 90) angulo -= 180;
+      if (angulo < -90) angulo += 180;
       return (
         <text
           key={texto}
           x={x}
           y={y}
-          fontSize={13}
+          fontSize={12.5}
           fontWeight={700}
           fill={tinta}
           textAnchor="middle"
@@ -60,6 +64,7 @@ export default function Figure({ data }: { data: FigureData }) {
           strokeWidth={4}
           paintOrder="stroke"
           strokeLinejoin="round"
+          transform={`rotate(${angulo} ${x} ${y})`}
         >
           {texto}
         </text>

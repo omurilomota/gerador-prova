@@ -116,6 +116,19 @@ footer { margin-top: 36px; color: var(--muted); font-size: 12px; line-height: 1.
 
 .warning-inline { border-left: 3px solid #b3261e; background: #fbf0ec; padding: 10px 12px; font-size: 14px; margin: 0; }
 
+.hist-item { margin-bottom: 26px; }
+.hist-estimulo {
+  background: #f3eee2;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  line-height: 1.75;
+  font-size: 17px;
+  margin: 0 0 10px;
+}
+.hist-comando { font-weight: 700; line-height: 1.6; margin: 0 0 8px; }
+.hist-alts { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.hist-alts li { line-height: 1.55; }
+
 .figure-box { display: block; margin-top: 10px; }
 .figure-svg { width: 100%; max-width: 340px; height: auto; display: block; }
 
