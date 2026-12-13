@@ -48,6 +48,16 @@ npm run build
 | `src/lib/story.ts` | História por slots + perguntas derivadas dos fatos |
 | `src/lib/prova.ts` | Montagem da prova pela seed + prompt do modo IA externo |
 
+## v2 — montador por tema (12/12/2026)
+
+A professora especifica; o sistema sorteia. Tela em três blocos:
+
+1. **Tema × quantidade** para 16 temas de matemática (raiz quadrada exata/aproximada, quadrado perfeito, triângulo retângulo/Pitágoras, classificação/perímetro/área/ângulos de triângulo, retângulo, paralelogramo, trapézio, círculo, frações, porcentagem, equação do 1º grau), com **dificuldade** (fácil/médio/desafio muda as faixas numéricas) e **figuras SVG geradas dos mesmos parâmetros** do enunciado (triângulos com lados etiquetados, retângulo em grade, círculo com raio, barra de fração).
+2. **História configurável**: tema da aventura (caverna, floresta, praia, espaço, cidade, montanha), protagonista, idade, acompanhante, cor do vestido, lugar, objeto e animal — campo preenchido fica **travado**, vazio sorteia; perguntas derivam dos fatos.
+3. **Prompt Studio**: formulário estruturado (Tema · Objetivo/por que · Formato de volta · Turma/tempo · Observações) que monta o prompt completo em blocos (Papel, Contexto, Objetivo, Tarefa, Regras, Como deve voltar) com botões **copiar** e **copiar + abrir o ChatGPT**.
+
+Diferencial declarado: biblioteca fixa (Toda Matéria/Brasil Escola) é copiável; aqui a questão **não existe antes da seed** — versão A/B/C por turma/aluno não se copia. Premissa de mercado registrada em `../NOTAS.md`.
+
 ## Roadmap
 
 1. Piloto com uma professora real (ano escolar, temas da BNCC).

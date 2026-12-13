@@ -1,5 +1,13 @@
 import { embaralhar, inteiro, type Rng } from "./rng";
 
+export type Difficulty = "facil" | "medio" | "desafio";
+
+export type FigureData =
+  | { type: "triangle"; sides: [number, number, number]; right: boolean }
+  | { type: "rectangle"; base: number; height: number }
+  | { type: "circle"; radius: number }
+  | { type: "fraction"; numerator: number; denominator: number };
+
 export type Question = {
   id: string;
   kind: string;
@@ -7,19 +15,30 @@ export type Question = {
   statement: string;
   answer: string;
   solution: string;
+  figure?: FigureData;
 };
+
+type Generator = (rng: Rng, id: string, difficulty?: Difficulty) => Question;
+type Faixa = [number, number];
+
+function faixa(rng: Rng, difficulty: Difficulty, facil: Faixa, medio: Faixa, desafio: Faixa): number {
+  const [min, max] = difficulty === "facil" ? facil : difficulty === "desafio" ? desafio : medio;
+  return inteiro(rng, min, max);
+}
+
+function fmt(valor: number): string {
+  return Number.isInteger(valor) ? String(valor) : valor.toFixed(1).replace(".", ",");
+}
 
 function mdc(a: number, b: number): number {
   let x = Math.abs(a);
   let y = Math.abs(b);
-  while (y !== 0) {
-    [x, y] = [y, x % y];
-  }
+  while (y !== 0) [x, y] = [y, x % y];
   return x;
 }
 
-export function raizQuadradaPerfeita(rng: Rng, id: string): Question {
-  const k = inteiro(rng, 3, 15);
+export function raizQuadradaPerfeita(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const k = faixa(rng, difficulty, [2, 9], [3, 15], [6, 25]);
   const n = k * k;
   return {
     id,
@@ -31,8 +50,8 @@ export function raizQuadradaPerfeita(rng: Rng, id: string): Question {
   };
 }
 
-export function raizQuadradaAproximada(rng: Rng, id: string): Question {
-  let n = inteiro(rng, 10, 200);
+export function raizQuadradaAproximada(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  let n = faixa(rng, difficulty, [10, 60], [10, 200], [50, 500]);
   while (Number.isInteger(Math.sqrt(n))) n += 1;
   const valor = Math.sqrt(n);
   return {
@@ -45,8 +64,8 @@ export function raizQuadradaAproximada(rng: Rng, id: string): Question {
   };
 }
 
-export function quadradoPerfeito(rng: Rng, id: string): Question {
-  const n = inteiro(rng, 3, 20);
+export function quadradoPerfeito(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const n = faixa(rng, difficulty, [2, 10], [3, 20], [6, 30]);
   return {
     id,
     kind: "quadrado-perfeito",
@@ -57,8 +76,8 @@ export function quadradoPerfeito(rng: Rng, id: string): Question {
   };
 }
 
-export function pitagoras(rng: Rng, id: string): Question {
-  const m = inteiro(rng, 3, 7);
+export function pitagoras(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const m = faixa(rng, difficulty, [2, 4], [3, 7], [4, 10]);
   const n = inteiro(rng, 1, m - 1);
   const a = m * m - n * n;
   const b = 2 * m * n;
@@ -66,17 +85,53 @@ export function pitagoras(rng: Rng, id: string): Question {
   return {
     id,
     kind: "pitagoras",
-    label: "Teorema de Pitágoras",
+    label: "Teorema de Pitágoras (triângulo retângulo)",
     statement: `Um triângulo retângulo tem catetos de ${a} cm e ${b} cm. Quanto mede a hipotenusa?`,
     answer: `${c} cm`,
     solution: `h² = ${a}² + ${b}² = ${a * a} + ${b * b} = ${c * c}, então h = ${c} cm.`,
+    figure: { type: "triangle", sides: [a, b, c], right: true },
   };
 }
 
-export function perimetroTriangulo(rng: Rng, id: string): Question {
-  const a = inteiro(rng, 3, 15);
-  const b = inteiro(rng, 3, 15);
-  const c = inteiro(rng, 3, 15);
+export function classificacaoTriangulo(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const tipo = (["equilatero", "isosceles", "escaleno"] as const)[inteiro(rng, 0, 2)];
+  const s = faixa(rng, difficulty, [3, 8], [4, 12], [6, 20]);
+  let lados: [number, number, number];
+  if (tipo === "equilatero") lados = [s, s, s];
+  else if (tipo === "isosceles") lados = [s, s, inteiro(rng, 3, 15)];
+  else {
+    let x = inteiro(rng, 3, 10);
+    let y = inteiro(rng, 3, 12);
+    let z = inteiro(rng, 3, 14);
+    while (x === y || y === z || x === z || x + y <= z || x + z <= y || y + z <= x) {
+      x = inteiro(rng, 3, 14);
+      y = inteiro(rng, 3, 15);
+      z = inteiro(rng, 3, 16);
+    }
+    lados = [x, y, z];
+  }
+  const resposta = tipo === "equilatero" ? "Equilátero" : tipo === "isosceles" ? "Isósceles" : "Escaleno";
+  const motivo =
+    tipo === "equilatero"
+      ? "os três lados têm a mesma medida"
+      : tipo === "isosceles"
+        ? "dois lados têm a mesma medida"
+        : "os três lados têm medidas diferentes";
+  return {
+    id,
+    kind: "classificacao-triangulo",
+    label: "Classificação de triângulos",
+    statement: `Um triângulo tem lados de ${lados[0]} cm, ${lados[1]} cm e ${lados[2]} cm. Como ele se classifica quanto aos lados?`,
+    answer: resposta,
+    solution: `${resposta}, porque ${motivo}.`,
+    figure: { type: "triangle", sides: lados, right: false },
+  };
+}
+
+export function perimetroTriangulo(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const a = faixa(rng, difficulty, [2, 9], [3, 15], [8, 30]);
+  const b = faixa(rng, difficulty, [2, 9], [3, 15], [8, 30]);
+  const c = faixa(rng, difficulty, [2, 9], [3, 15], [8, 30]);
   return {
     id,
     kind: "perimetro-triangulo",
@@ -84,12 +139,41 @@ export function perimetroTriangulo(rng: Rng, id: string): Question {
     statement: `Os lados de um triângulo medem ${a} cm, ${b} cm e ${c} cm. Qual é o perímetro?`,
     answer: `${a + b + c} cm`,
     solution: `Perímetro = ${a} + ${b} + ${c} = ${a + b + c} cm.`,
+    figure: { type: "triangle", sides: [a, b, c], right: false },
   };
 }
 
-export function areaRetangulo(rng: Rng, id: string): Question {
-  const base = inteiro(rng, 3, 15);
-  const altura = inteiro(rng, 2, 12);
+export function areaTriangulo(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const base = faixa(rng, difficulty, [4, 12], [6, 20], [10, 40]);
+  const altura = faixa(rng, difficulty, [3, 10], [4, 16], [8, 30]);
+  const area = (base * altura) / 2;
+  return {
+    id,
+    kind: "area-triangulo",
+    label: "Área de triângulo",
+    statement: `Um triângulo tem base de ${base} cm e altura de ${altura} cm. Qual é a área?`,
+    answer: `${fmt(area)} cm²`,
+    solution: `Área = (base × altura) ÷ 2 = (${base} × ${altura}) ÷ 2 = ${fmt(area)} cm².`,
+  };
+}
+
+export function anguloTriangulo(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const a = faixa(rng, difficulty, [20, 70], [25, 100], [30, 120]);
+  const b = Math.min(faixa(rng, difficulty, [15, 50], [20, 80], [25, 100]), 170 - a);
+  const c = 180 - a - b;
+  return {
+    id,
+    kind: "angulo-triangulo",
+    label: "Ângulos internos do triângulo",
+    statement: `Dois ângulos internos de um triângulo medem ${a}° e ${b}°. Quanto mede o terceiro ângulo?`,
+    answer: `${c}°`,
+    solution: `A soma dos ângulos internos é 180°: 180 − ${a} − ${b} = ${c}°.`,
+  };
+}
+
+export function areaRetangulo(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const base = faixa(rng, difficulty, [3, 10], [3, 15], [8, 30]);
+  const altura = faixa(rng, difficulty, [2, 8], [2, 12], [6, 25]);
   return {
     id,
     kind: "area-retangulo",
@@ -97,78 +181,194 @@ export function areaRetangulo(rng: Rng, id: string): Question {
     statement: `Um terreno retangular mede ${base} m de comprimento por ${altura} m de largura. Qual é a área?`,
     answer: `${base * altura} m²`,
     solution: `Área = base × altura = ${base} × ${altura} = ${base * altura} m².`,
+    figure: { type: "rectangle", base, height: altura },
   };
 }
 
-export function fracaoSimplificar(rng: Rng, id: string): Question {
-  const g = inteiro(rng, 2, 6);
-  const a = inteiro(rng, 1, 9);
-  const b = inteiro(rng, a + 1, 12);
-  const div = mdc(a, b) === 1 ? g : g;
-  const num = a * div;
-  const den = b * div;
-  const reduzida = mdc(num, den);
+export function perimetroRetangulo(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const base = faixa(rng, difficulty, [3, 10], [4, 18], [10, 40]);
+  const altura = faixa(rng, difficulty, [2, 8], [3, 14], [8, 30]);
+  return {
+    id,
+    kind: "perimetro-retangulo",
+    label: "Perímetro de retângulo",
+    statement: `Um retângulo mede ${base} cm de comprimento por ${altura} cm de largura. Qual é o perímetro?`,
+    answer: `${2 * (base + altura)} cm`,
+    solution: `Perímetro = 2 × (${base} + ${altura}) = ${2 * (base + altura)} cm.`,
+    figure: { type: "rectangle", base, height: altura },
+  };
+}
+
+export function areaParalelogramo(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const base = faixa(rng, difficulty, [4, 12], [6, 20], [10, 40]);
+  const altura = faixa(rng, difficulty, [3, 10], [4, 16], [8, 30]);
+  return {
+    id,
+    kind: "area-paralelogramo",
+    label: "Área de paralelogramo",
+    statement: `Um paralelogramo tem base de ${base} cm e altura de ${altura} cm. Qual é a área?`,
+    answer: `${base * altura} cm²`,
+    solution: `Área = base × altura = ${base} × ${altura} = ${base * altura} cm².`,
+  };
+}
+
+export function areaTrapezio(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const maior = faixa(rng, difficulty, [8, 16], [10, 24], [16, 40]);
+  const menor = Math.max(2, maior - faixa(rng, difficulty, [2, 6], [2, 10], [4, 16]));
+  const altura = faixa(rng, difficulty, [3, 8], [4, 12], [6, 20]);
+  const area = ((maior + menor) * altura) / 2;
+  return {
+    id,
+    kind: "area-trapezio",
+    label: "Área de trapézio",
+    statement: `Um trapézio tem bases de ${maior} cm e ${menor} cm e altura de ${altura} cm. Qual é a área?`,
+    answer: `${fmt(area)} cm²`,
+    solution: `Área = (base maior + base menor) × altura ÷ 2 = (${maior} + ${menor}) × ${altura} ÷ 2 = ${fmt(area)} cm².`,
+  };
+}
+
+export function circulo(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const raio = faixa(rng, difficulty, [2, 6], [3, 10], [5, 20]);
+  const querArea = rng() > 0.5;
+  const valor = querArea ? Math.PI * raio * raio : 2 * Math.PI * raio;
+  const texto = valor.toFixed(2).replace(".", ",");
+  return {
+    id,
+    kind: "circulo",
+    label: querArea ? "Área do círculo" : "Perímetro do círculo",
+    statement: querArea
+      ? `Calcule a área de um círculo de raio ${raio} cm (use π ≈ 3,14).`
+      : `Calcule o perímetro de uma circunferência de raio ${raio} cm (use π ≈ 3,14).`,
+    answer: `${texto} ${querArea ? "cm²" : "cm"}`,
+    solution: querArea
+      ? `Área = π × r² = 3,14 × ${raio}² ≈ ${texto} cm².`
+      : `Perímetro = 2 × π × r = 2 × 3,14 × ${raio} ≈ ${texto} cm.`,
+    figure: { type: "circle", radius: raio },
+  };
+}
+
+export function fracaoSimplificar(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const g = faixa(rng, difficulty, [2, 4], [2, 6], [3, 9]);
+  const a = faixa(rng, difficulty, [1, 6], [1, 9], [2, 14]);
+  const b = inteiro(rng, a + 1, a + faixa(rng, difficulty, [3, 6], [4, 10], [6, 16]));
+  const num = a * g;
+  const den = b * g;
+  const d = mdc(num, den);
   return {
     id,
     kind: "fracao-simplificar",
     label: "Simplificar fração",
     statement: `Simplifique a fração ${num}/${den} ao máximo.`,
-    answer: `${num / reduzida}/${den / reduzida}`,
-    solution: `Dividindo numerador e denominador por ${reduzida}: ${num}/${den} = ${num / reduzida}/${den / reduzida}.`,
+    answer: `${num / d}/${den / d}`,
+    solution: `Dividindo numerador e denominador por ${d}: ${num}/${den} = ${num / d}/${den / d}.`,
+    figure: { type: "fraction", numerator: num / d, denominator: den / d },
   };
 }
 
-export function porcentagem(rng: Rng, id: string): Question {
-  const percentual = escolherMultiplo(rng);
-  const base = inteiro(rng, 100, 900);
+export function porcentagem(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const opcoes =
+    difficulty === "facil" ? [10, 20, 25, 50] : difficulty === "desafio" ? [15, 35, 45, 65, 75, 85] : [5, 10, 15, 20, 25, 30, 40, 50, 60, 75];
+  const percentual = opcoes[inteiro(rng, 0, opcoes.length - 1)];
+  const base = inteiro(rng, 1, difficulty === "desafio" ? 12 : 9) * 100;
   const valor = (base * percentual) / 100;
   return {
     id,
     kind: "porcentagem",
     label: "Porcentagem",
     statement: `Quanto vale ${percentual}% de ${base}?`,
-    answer: valor % 1 === 0 ? String(valor) : valor.toFixed(1).replace(".", ","),
-    solution: `${base} × ${percentual} ÷ 100 = ${valor % 1 === 0 ? valor : valor.toFixed(1).replace(".", ",")}.`,
+    answer: fmt(valor),
+    solution: `${base} × ${percentual} ÷ 100 = ${fmt(valor)}.`,
   };
 }
 
-function escolherMultiplo(rng: Rng): number {
-  const opcoes = [5, 10, 15, 20, 25, 30, 40, 50, 60, 75];
-  return opcoes[inteiro(rng, 0, opcoes.length - 1)];
+export function equacaoPrimeiroGrau(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const x = faixa(rng, difficulty, [2, 9], [3, 15], [6, 30]);
+  const a = faixa(rng, difficulty, [2, 5], [2, 9], [3, 15]);
+  const b = faixa(rng, difficulty, [1, 9], [2, 20], [5, 40]);
+  return {
+    id,
+    kind: "equacao-1-grau",
+    label: "Equação do 1º grau",
+    statement: `Resolva a equação: ${a}x + ${b} = ${a * x + b}.`,
+    answer: `x = ${x}`,
+    solution: `${a}x = ${a * x + b} − ${b} = ${a * x}; logo x = ${a * x} ÷ ${a} = ${x}.`,
+  };
 }
 
-const GERADORES: Array<(rng: Rng, id: string) => Question> = [
-  raizQuadradaPerfeita,
-  raizQuadradaAproximada,
-  quadradoPerfeito,
+export const GERADORES: Record<string, Generator> = {
+  "raiz-quadrada-perfeita": raizQuadradaPerfeita,
+  "raiz-quadrada-aproximada": raizQuadradaAproximada,
+  "quadrado-perfeito": quadradoPerfeito,
   pitagoras,
-  perimetroTriangulo,
-  areaRetangulo,
-  fracaoSimplificar,
+  "classificacao-triangulo": classificacaoTriangulo,
+  "perimetro-triangulo": perimetroTriangulo,
+  "area-triangulo": areaTriangulo,
+  "angulo-triangulo": anguloTriangulo,
+  "area-retangulo": areaRetangulo,
+  "perimetro-retangulo": perimetroRetangulo,
+  "area-paralelogramo": areaParalelogramo,
+  "area-trapezio": areaTrapezio,
+  circulo,
+  "fracao-simplificar": fracaoSimplificar,
   porcentagem,
-];
+  "equacao-1-grau": equacaoPrimeiroGrau,
+};
 
-export const TEMAS_MATEMATICA = GERADORES.map((g) => g.name);
+export const TEMA_LABELS: Record<string, string> = {
+  "raiz-quadrada-perfeita": "Raiz quadrada exata",
+  "raiz-quadrada-aproximada": "Raiz quadrada aproximada",
+  "quadrado-perfeito": "Quadrado perfeito (n²)",
+  pitagoras: "Triângulo retângulo (Pitágoras)",
+  "classificacao-triangulo": "Classificação de triângulos",
+  "perimetro-triangulo": "Perímetro de triângulo",
+  "area-triangulo": "Área de triângulo",
+  "angulo-triangulo": "Ângulos internos do triângulo",
+  "area-retangulo": "Área de retângulo",
+  "perimetro-retangulo": "Perímetro de retângulo",
+  "area-paralelogramo": "Área de paralelogramo",
+  "area-trapezio": "Área de trapézio",
+  circulo: "Círculo (área/perímetro)",
+  "fracao-simplificar": "Simplificar fração",
+  porcentagem: "Porcentagem",
+  "equacao-1-grau": "Equação do 1º grau",
+};
 
-/** Gera `quantidade` questões únicas (enunciados distintos), ciclando temas embaralhados. */
-export function gerarMatematica(rng: Rng, quantidade: number): Question[] {
+export const TEMAS_MATEMATICA = Object.keys(GERADORES);
+
+/** Gera `quantidade` questões únicas, ciclando temas embaralhados. */
+export function gerarMatematica(rng: Rng, quantidade: number, difficulty: Difficulty = "medio"): Question[] {
+  const ciclos = Math.max(1, Math.ceil(quantidade / TEMAS_MATEMATICA.length));
+  return gerarPorTemas(rng, TEMAS_MATEMATICA.map((tema) => ({ tema, quantidade: ciclos })), difficulty, quantidade);
+}
+
+export type SelecaoTema = { tema: string; quantidade: number };
+
+/** Gera exatamente a seleção pedida (tema × quantidade), com enunciados únicos e ordem embaralhada. */
+export function gerarPorTemas(
+  rng: Rng,
+  selecao: SelecaoTema[],
+  difficulty: Difficulty = "medio",
+  totalLimite?: number,
+): Question[] {
   const questoes: Question[] = [];
   const enunciados = new Set<string>();
-  let ordem = embaralhar(rng, GERADORES);
-  let cursor = 0;
 
-  while (questoes.length < quantidade) {
-    if (cursor >= ordem.length) {
-      ordem = embaralhar(rng, GERADORES);
-      cursor = 0;
-    }
-    const gerador = ordem[cursor];
-    cursor += 1;
-    const candidata = gerador(rng, `m${questoes.length + 1}`);
-    if (!enunciados.has(candidata.statement)) {
-      enunciados.add(candidata.statement);
-      questoes.push(candidata);
+  for (const item of selecao) {
+    const gerador = GERADORES[item.tema];
+    if (!gerador) continue;
+    let produzidas = 0;
+    let tentativas = 0;
+    while (produzidas < item.quantidade && tentativas < 100) {
+      tentativas += 1;
+      const candidata = gerador(rng, "tmp", difficulty);
+      if (!enunciados.has(candidata.statement)) {
+        enunciados.add(candidata.statement);
+        questoes.push(candidata);
+        produzidas += 1;
+      }
     }
   }
-  return questoes;
+
+  const embaralhadas = embaralhar(rng, questoes).map((q, i) => ({ ...q, id: `m${i + 1}` }));
+  return totalLimite ? embaralhadas.slice(0, totalLimite) : embaralhadas;
 }

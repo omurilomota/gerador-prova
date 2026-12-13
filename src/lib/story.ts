@@ -12,9 +12,34 @@ export type Story = {
   facts: Record<string, string>;
 };
 
+/** Configuração do professor: campo preenchido = fato travado; vazio = sorteio. */
+export type StoryConfig = {
+  protagonista?: string;
+  idade?: number;
+  amigoNome?: string;
+  corVestido?: string;
+  lugar?: string;
+  tema?: TemaId | "";
+  motivo?: string;
+  objeto?: string;
+  animal?: string;
+  tempo?: string;
+};
+
+export type TemaId = "caverna" | "floresta" | "praia" | "espaco" | "cidade" | "montanha";
+
+export const TEMAS_HISTORIA: Record<TemaId, { label: string; lugares: string[] }> = {
+  caverna: { label: "Caverna / aventura subterrânea", lugares: ["uma caverna", "uma caverna de paredes brilhantes"] },
+  floresta: { label: "Floresta", lugares: ["uma floresta densa", "uma trilha na mata"] },
+  praia: { label: "Praia / ilha", lugares: ["uma praia escondida", "uma ilha pequena"] },
+  espaco: { label: "Espaço", lugares: ["uma estação espacial", "um planeta desconhecido"] },
+  cidade: { label: "Cidade", lugares: ["uma rua antiga da cidade", "um mercado movimentado"] },
+  montanha: { label: "Montanha", lugares: ["uma montanha alta", "um vale entre montanhas"] },
+};
+
 type Amigo = { nome: string; tratamento: "amigo" | "amiga" };
 
-const AMIGOS: Amigo[] = [
+export const AMIGOS: Amigo[] = [
   { nome: "Bia", tratamento: "amiga" },
   { nome: "Sofia", tratamento: "amiga" },
   { nome: "Marina", tratamento: "amiga" },
@@ -23,50 +48,58 @@ const AMIGOS: Amigo[] = [
   { nome: "Tomás", tratamento: "amigo" },
 ];
 
-const CORES_VESTIDO = ["vermelho", "azul", "verde", "amarelo", "roxo", "floral"] as const;
-const LUGARES = [
-  "uma caverna",
-  "uma floresta",
-  "uma ilha",
-  "um farol abandonado",
-  "um castelo antigo",
-] as const;
-const MOTIVOS = [
+export const CORES_VESTIDO = ["vermelho", "azul", "verde", "amarelo", "roxo", "floral"] as const;
+export const MOTIVOS = [
   "procurar uma pedra brilhante",
   "encontrar um mapa antigo",
   "conhecer uma cachoeira escondida",
   "resgatar um gatinho perdido",
 ] as const;
-const OBJETOS = ["uma lanterna", "um caderno de capa dura", "uma mochila", "uma chave pequena"] as const;
-const ANIMAIS = ["um passarinho", "um coelhinho", "um esquilo"] as const;
-const TEMPOS = [
-  "numa manhã ensolarada",
-  "numa tarde chuvosa",
-  "ao entardecer",
-  "num fim de semana",
-] as const;
+export const OBJETOS = ["uma lanterna", "um caderno de capa dura", "uma mochila", "uma chave pequena"] as const;
+export const ANIMAIS = ["um passarinho", "um coelhinho", "um esquilo"] as const;
+export const TEMPOS = ["numa manhã ensolarada", "numa tarde chuvosa", "ao entardecer", "num fim de semana"] as const;
+
+export function todosLugares(): string[] {
+  return Object.values(TEMAS_HISTORIA).flatMap((t) => t.lugares);
+}
 
 /**
  * História montada por slots: cada frase consome um fato, e cada pergunta
  * nasce de um fato — por isso toda resposta está, literalmente, no texto.
+ * Aceita nome (atalho) ou StoryConfig com fatos travados pelo professor.
  */
-export function gerarHistoria(rng: Rng, protagonistaInformado: string): Story {
-  const protagonista = protagonistaInformado.trim() || "Ana";
-  const idade = inteiro(rng, 7, 12);
+export function gerarHistoria(rng: Rng, configOuNome: string | StoryConfig = "Ana"): Story {
+  const config: StoryConfig = typeof configOuNome === "string" ? { protagonista: configOuNome } : configOuNome;
 
-  let amigo = escolher(rng, AMIGOS);
-  let tentativas = 0;
-  while (amigo.nome.toLowerCase() === protagonista.toLowerCase() && tentativas < 10) {
+  const protagonista = config.protagonista?.trim() || "Ana";
+  const idade =
+    typeof config.idade === "number" && config.idade >= 5 && config.idade <= 15
+      ? Math.floor(config.idade)
+      : inteiro(rng, 7, 12);
+
+  let amigo: Amigo;
+  if (config.amigoNome?.trim()) {
+    const nome = config.amigoNome.trim();
+    amigo =
+      AMIGOS.find((a) => a.nome.toLowerCase() === nome.toLowerCase()) ??
+      ({ nome, tratamento: nome.toLowerCase().endsWith("a") ? "amiga" : "amigo" } as Amigo);
+  } else {
     amigo = escolher(rng, AMIGOS);
-    tentativas += 1;
+    let tentativas = 0;
+    while (amigo.nome.toLowerCase() === protagonista.toLowerCase() && tentativas < 10) {
+      amigo = escolher(rng, AMIGOS);
+      tentativas += 1;
+    }
   }
 
-  const corVestido = escolher(rng, CORES_VESTIDO);
-  const lugar = escolher(rng, LUGARES);
-  const motivo = escolher(rng, MOTIVOS);
-  const objeto = escolher(rng, OBJETOS);
-  const animal = escolher(rng, ANIMAIS);
-  const tempo = escolher(rng, TEMPOS);
+  const corVestido = config.corVestido?.trim() || escolher(rng, CORES_VESTIDO);
+  const lugaresDoTema =
+    config.tema && config.tema in TEMAS_HISTORIA ? TEMAS_HISTORIA[config.tema].lugares : todosLugares();
+  const lugar = config.lugar?.trim() || escolher(rng, lugaresDoTema);
+  const motivo = config.motivo?.trim() || escolher(rng, MOTIVOS);
+  const objeto = config.objeto?.trim() || escolher(rng, OBJETOS);
+  const animal = config.animal?.trim() || escolher(rng, ANIMAIS);
+  const tempo = config.tempo?.trim() || escolher(rng, TEMPOS);
   const companhia = amigo.tratamento === "amiga" ? `sua amiga ${amigo.nome}` : `seu amigo ${amigo.nome}`;
 
   const p1 = `${protagonista} tinha ${idade} anos e morava numa cidade pequena, perto das montanhas. ${capitalize(protagonista)} adorava histórias de aventura e passava as tardes desenhando mapas no seu caderno.`;

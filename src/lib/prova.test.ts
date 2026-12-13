@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   areaRetangulo,
+  classificacaoTriangulo,
   fracaoSimplificar,
   gerarMatematica,
+  gerarPorTemas,
   perimetroTriangulo,
   pitagoras,
   quadradoPerfeito,
@@ -113,7 +115,17 @@ describe("história com perguntas derivadas dos fatos", () => {
 });
 
 describe("montarProva e prompt de IA", () => {
-  const opcoes = { seed: "9a-marco-versao-b", quantidadeMatematica: 6, incluirHistoria: true, protagonista: "Ana" };
+  const opcoes = {
+    seed: "9a-marco-versao-b",
+    selecao: [
+      { tema: "pitagoras", quantidade: 2 },
+      { tema: "raiz-quadrada-perfeita", quantidade: 2 },
+      { tema: "area-retangulo", quantidade: 1 },
+    ],
+    dificuldade: "medio" as const,
+    incluirHistoria: true,
+    historia: { protagonista: "Ana" },
+  };
 
   it("prova é reprodutível pela seed", () => {
     expect(montarProva(opcoes)).toEqual(montarProva(opcoes));
@@ -122,7 +134,74 @@ describe("montarProva e prompt de IA", () => {
   it("prompt de IA externo pede prova e gabarito separados, sem rodar no app", () => {
     const prompt = montarPromptIA(opcoes);
     expect(prompt).toContain("GABARITO");
-    expect(prompt).toContain("6 exercícios");
+    expect(prompt).toContain("Triângulo retângulo (Pitágoras) ×2");
     expect(prompt).toContain("Ana");
+  });
+
+  it("prompt tem estrutura separada: papel, contexto, objetivo, tarefa, regras e formato", () => {
+    const prompt = montarPromptIA(opcoes, {
+      objetivo: "diagnóstico antes da unidade de geometria",
+      formato: "só as questões numeradas",
+      turma: "9º ano B",
+      tempo: "50 min",
+      observacoes: "sem calculadora",
+    });
+    for (const bloco of ["PAPEL:", "CONTEXTO:", "OBJETIVO", "TAREFA:", "REGRAS:", "COMO DEVE VOLTAR"]) {
+      expect(prompt).toContain(bloco);
+    }
+    expect(prompt).toContain("diagnóstico antes da unidade de geometria");
+    expect(prompt).toContain("9º ano B");
+    expect(prompt).toContain("sem calculadora");
+  });
+});
+
+describe("v2: seleção por tema, figura e história travada", () => {
+  it("gera exatamente a seleção pedida, por tema", () => {
+    const prova = gerarPorTemas(criarRng("sel-1"), [
+      { tema: "pitagoras", quantidade: 2 },
+      { tema: "circulo", quantidade: 3 },
+    ]);
+    expect(prova).toHaveLength(5);
+    expect(prova.filter((q) => q.kind === "pitagoras")).toHaveLength(2);
+    expect(prova.filter((q) => q.kind === "circulo")).toHaveLength(3);
+  });
+
+  it("figura do Pitágoras carrega lados coerentes com a²+b²=c²", () => {
+    for (let s = 0; s < 20; s += 1) {
+      const q = pitagoras(criarRng(`f${s}`), "x");
+      expect(q.figure?.type).toBe("triangle");
+      if (q.figure?.type === "triangle") {
+        const [a, b, c] = q.figure.sides;
+        expect(a * a + b * b).toBe(c * c);
+        expect(q.figure.right).toBe(true);
+      }
+    }
+  });
+
+  it("classificação de triângulo confere com os lados da figura", () => {
+    for (let s = 0; s < 20; s += 1) {
+      const q = classificacaoTriangulo(criarRng(`c${s}`), "x");
+      if (q.figure?.type === "triangle") {
+        const [a, b, c] = q.figure.sides;
+        const esperado = a === b && b === c ? "Equilátero" : a === b || b === c || a === c ? "Isósceles" : "Escaleno";
+        expect(q.answer).toBe(esperado);
+      }
+    }
+  });
+
+  it("história respeita fatos travados pelo professor", () => {
+    const historia = gerarHistoria(criarRng("fixo"), {
+      protagonista: "Ana",
+      idade: 9,
+      corVestido: "azul",
+      lugar: "uma caverna",
+      amigoNome: "Léo",
+    });
+    expect(historia.facts.idade).toBe("9 anos");
+    expect(historia.facts.corVestido).toBe("azul");
+    expect(historia.facts.lugar).toBe("uma caverna");
+    expect(historia.facts.amigo).toBe("Léo");
+    const texto = historia.paragraphs.join(" ");
+    for (const pergunta of historia.questions) expect(texto).toContain(pergunta.answer);
   });
 });

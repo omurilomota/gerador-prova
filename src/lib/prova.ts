@@ -1,50 +1,76 @@
-import { gerarMatematica, type Question } from "./math";
+import { gerarPorTemas, TEMA_LABELS, type Difficulty, type Question, type SelecaoTema } from "./math";
 import { criarRng } from "./rng";
-import { gerarHistoria, type Story } from "./story";
+import { gerarHistoria, TEMAS_HISTORIA, type Story, type StoryConfig } from "./story";
 
 export type Prova = {
   seed: string;
   math: Question[];
   story: Story | null;
+  difficulty: Difficulty;
 };
 
 export type ProvaOpcoes = {
   seed: string;
-  quantidadeMatematica: number;
+  selecao: SelecaoTema[];
+  dificuldade: Difficulty;
   incluirHistoria: boolean;
-  protagonista: string;
+  historia: StoryConfig;
 };
 
 /** Monta a prova inteira a partir de uma única seed: reprodutível e única por versão. */
 export function montarProva(opcoes: ProvaOpcoes): Prova {
   const rng = criarRng(opcoes.seed || "prova");
-  const math = gerarMatematica(rng, opcoes.quantidadeMatematica);
-  const story = opcoes.incluirHistoria ? gerarHistoria(rng, opcoes.protagonista) : null;
-  return { seed: opcoes.seed, math, story };
+  const math = gerarPorTemas(rng, opcoes.selecao, opcoes.dificuldade);
+  const story = opcoes.incluirHistoria ? gerarHistoria(rng, opcoes.historia) : null;
+  return { seed: opcoes.seed, math, story, difficulty: opcoes.dificuldade };
 }
+
+export type PromptExtra = {
+  objetivo?: string;
+  formato?: string;
+  turma?: string;
+  tempo?: string;
+  observacoes?: string;
+};
 
 /**
  * Modo alternativo (separado do núcleo sem IA): prompt estruturado completo
  * para colar em um chat de IA externo. Nenhuma IA roda dentro deste app.
+ * Estrutura: Papel · Contexto · Objetivo (por quê) · Tarefa (tema/conteúdo) ·
+ * Regras · Como deve voltar (formato de saída).
  */
-export function montarPromptIA(opcoes: ProvaOpcoes): string {
+export function montarPromptIA(opcoes: ProvaOpcoes, extra: PromptExtra = {}): string {
+  const temas = opcoes.selecao
+    .filter((s) => s.quantidade > 0)
+    .map((s) => `${TEMA_LABELS[s.tema] ?? s.tema} ×${s.quantidade}`)
+    .join(", ");
+
   const partes = [
-    "Você é um professor experiente do Ensino Fundamental II, no Brasil.",
-    `Monte uma prova de MATEMÁTICA com exatamente ${opcoes.quantidadeMatematica} exercícios variados sobre: raiz quadrada (quadrado perfeito e aproximação), quadrado perfeito, Teorema de Pitágoras, perímetro de triângulo, área de retângulo, simplificação de frações e porcentagem.`,
-    "Cada exercício deve ter números diferentes dos exemplos de livros (nada de cópia conhecida), enunciado curto e uma resposta possível de conferir à mão.",
+    "PAPEL: Você é um professor experiente do Ensino Fundamental II, no Brasil, preparando material escolar confiável.",
+    `CONTEXTO: Turma/ano: ${extra.turma?.trim() || "(não informado)"}. Dificuldade: ${opcoes.dificuldade}. Tempo de prova: ${extra.tempo?.trim() || "(não informado)"}.`,
+    `OBJETIVO (por que esta prova): ${extra.objetivo?.trim() || "Prova mensal inédita para evitar cópia: cada aluno recebe uma versão com números e nomes diferentes."}`,
+    `TAREFA: Monte uma prova de MATEMÁTICA com exatamente estes exercícios: ${temas || "(temas a seu critério, variados)"}. Cada exercício com números diferentes dos de livro (nada de cópia conhecida), enunciado curto e resposta conferível à mão. Se o tema envolver figura (triângulo, retângulo, círculo), descreva a figura de forma que eu possa desenhá-la igual à resposta.`,
   ];
+
   if (opcoes.incluirHistoria) {
+    const h = opcoes.historia;
+    const fixos: string[] = [];
+    if (h.protagonista?.trim()) fixos.push(`protagonista chamada(o) ${h.protagonista.trim()}`);
+    if (h.tema && h.tema in TEMAS_HISTORIA) fixos.push(`aventura em: ${TEMAS_HISTORIA[h.tema].label}`);
+    if (h.lugar?.trim()) fixos.push(`lugar: ${h.lugar.trim()}`);
+    if (h.corVestido?.trim()) fixos.push(`cor do vestido: ${h.corVestido.trim()}`);
+    if (h.amigoNome?.trim()) fixos.push(`acompanhante: ${h.amigoNome.trim()}`);
+    if (h.objeto?.trim()) fixos.push(`objeto levado: ${h.objeto.trim()}`);
+    if (h.animal?.trim()) fixos.push(`animal no caminho: ${h.animal.trim()}`);
     partes.push(
-      `Inclua também uma história curta de interpretação de texto, em português, sobre ${opcoes.protagonista || "Ana"} em uma aventura (ex.: uma caverna), deixando explícitos no texto: idade da personagem, nome de um amigo/amiga, cor do vestido, lugar, objetivo da aventura, um objeto que ela leva e um animal que aparece no caminho.`,
-      "Depois da história, faça 8 perguntas de compreensão cujas respostas estejam todas explícitas no texto (quem, quantos anos, quem acompanhou, qual a cor, para onde foi, por quê, o que levou, que animal apareceu).",
+      `Inclua também uma história curta de interpretação de texto, em português${fixos.length ? `, com estes elementos fixos: ${fixos.join("; ")}` : ""}, deixando explícitos no texto: idade da personagem, nome de um amigo/amiga, cor do vestido, lugar, objetivo da aventura, um objeto que ela leva e um animal que aparece no caminho. Depois da história, faça 8 perguntas de compreensão cujas respostas estejam todas explícitas no texto (quem, quantos anos, quem acompanhou, qual a cor, para onde foi, por quê, o que levou, que animal apareceu).`,
     );
   }
+
   partes.push(
-    "Formato da saída:",
-    "1) PROVA — apenas enunciados numerados, sem respostas nem comentários.",
-    "2) Linha separadora: --- GABARITO ---",
-    "3) GABARITO — resposta de cada item, com a conta curta da resolução.",
-    "Não explique nada além disso. Português do Brasil, linguagem adequada à idade escolar.",
+    `REGRAS: ${extra.observacoes?.trim() || "Português do Brasil, linguagem adequada à idade. Não repetir questões conhecidas de livros ou sites. Não explique nada além do pedido."}`,
+    `COMO DEVE VOLTAR (formato de saída): ${extra.formato?.trim() || "1) PROVA — apenas enunciados numerados, sem respostas. 2) Linha separadora: --- GABARITO --- 3) GABARITO — resposta de cada item, com a conta curta da resolução."}`,
   );
+
   return partes.join("\n\n");
 }

@@ -55,6 +55,25 @@ button:focus-visible, a:focus-visible, .checkbox input:focus-visible { outline: 
 
 footer { margin-top: 36px; color: var(--muted); font-size: 12px; line-height: 1.6; }
 
+.topic-box { border: 1px solid var(--line); margin: 0; padding: 14px; display: grid; gap: 12px; }
+.topic-box legend { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); padding: 0 6px; }
+.topic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; }
+@media (max-width: 640px) { .topic-grid { grid-template-columns: 1fr; } }
+.topic-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.topic-item input { width: 64px; padding: 7px 9px; border: 1px solid var(--line); font-size: 14px; text-align: center; }
+.topic-item input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.field select, .field textarea {
+  padding: 10px 12px; border: 1px solid var(--line); background: #fff;
+  font-size: 15px; color: var(--ink); font-family: inherit;
+}
+.field textarea:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.warning-inline { border-left: 3px solid #b3261e; background: #fbf0ec; padding: 10px 12px; font-size: 14px; margin: 0; }
+
+.figure-box { display: block; margin-top: 10px; }
+.figure-svg { width: 100%; max-width: 280px; height: auto; display: block; }
+
 @media print {
   body { background: #fff; }
   .no-print, header, footer, .controls, .prompt-box { display: none !important; }
