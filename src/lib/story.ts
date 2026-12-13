@@ -29,12 +29,12 @@ export type StoryConfig = {
 export type TemaId = "caverna" | "floresta" | "praia" | "espaco" | "cidade" | "montanha";
 
 export const TEMAS_HISTORIA: Record<TemaId, { label: string; lugares: string[] }> = {
-  caverna: { label: "Caverna / aventura subterrânea", lugares: ["uma caverna", "uma caverna de paredes brilhantes"] },
-  floresta: { label: "Floresta", lugares: ["uma floresta densa", "uma trilha na mata"] },
-  praia: { label: "Praia / ilha", lugares: ["uma praia escondida", "uma ilha pequena"] },
-  espaco: { label: "Espaço", lugares: ["uma estação espacial", "um planeta desconhecido"] },
-  cidade: { label: "Cidade", lugares: ["uma rua antiga da cidade", "um mercado movimentado"] },
-  montanha: { label: "Montanha", lugares: ["uma montanha alta", "um vale entre montanhas"] },
+  caverna: { label: "Caverna / aventura subterrânea", lugares: ["uma caverna", "uma caverna de paredes brilhantes", "uma gruta de entrada estreita"] },
+  floresta: { label: "Floresta", lugares: ["uma floresta densa", "uma trilha na mata", "uma clareira na floresta"] },
+  praia: { label: "Praia / ilha", lugares: ["uma praia escondida", "uma ilha pequena", "uma enseada tranquila"] },
+  espaco: { label: "Espaço", lugares: ["uma estação espacial", "um planeta desconhecido", "uma nave pequena"] },
+  cidade: { label: "Cidade", lugares: ["uma rua antiga da cidade", "um mercado movimentado", "uma feira de bairro"] },
+  montanha: { label: "Montanha", lugares: ["uma montanha alta", "um vale entre montanhas", "um mirante de pedra"] },
 };
 
 type Amigo = { nome: string; tratamento: "amigo" | "amiga" };
@@ -43,21 +43,43 @@ export const AMIGOS: Amigo[] = [
   { nome: "Bia", tratamento: "amiga" },
   { nome: "Sofia", tratamento: "amiga" },
   { nome: "Marina", tratamento: "amiga" },
+  { nome: "Clara", tratamento: "amiga" },
+  { nome: "Luiza", tratamento: "amiga" },
+  { nome: "Maya", tratamento: "amiga" },
   { nome: "Léo", tratamento: "amigo" },
   { nome: "Pedro", tratamento: "amigo" },
   { nome: "Tomás", tratamento: "amigo" },
+  { nome: "Theo", tratamento: "amigo" },
+  { nome: "Enzo", tratamento: "amigo" },
+  { nome: "Rafael", tratamento: "amigo" },
 ];
 
-export const CORES_VESTIDO = ["vermelho", "azul", "verde", "amarelo", "roxo", "floral"] as const;
+export const CORES_VESTIDO = ["vermelho", "azul", "verde", "amarelo", "roxo", "floral", "laranja", "rosa", "turquesa"] as const;
 export const MOTIVOS = [
   "procurar uma pedra brilhante",
   "encontrar um mapa antigo",
   "conhecer uma cachoeira escondida",
   "resgatar um gatinho perdido",
+  "encontrar a nascente escondida",
+  "procurar um ovo brilhante",
 ] as const;
-export const OBJETOS = ["uma lanterna", "um caderno de capa dura", "uma mochila", "uma chave pequena"] as const;
-export const ANIMAIS = ["um passarinho", "um coelhinho", "um esquilo"] as const;
-export const TEMPOS = ["numa manhã ensolarada", "numa tarde chuvosa", "ao entardecer", "num fim de semana"] as const;
+export const OBJETOS = [
+  "uma lanterna",
+  "um caderno de capa dura",
+  "uma mochila",
+  "uma chave pequena",
+  "um binóculo",
+  "um mapa desenhado à mão",
+] as const;
+export const ANIMAIS = ["um passarinho", "um coelhinho", "um esquilo", "um filhote de cachorro", "uma borboleta azul"] as const;
+export const TEMPOS = [
+  "numa manhã ensolarada",
+  "numa tarde chuvosa",
+  "ao entardecer",
+  "num fim de semana",
+  "logo ao amanhecer",
+  "numa tarde de sábado",
+] as const;
 
 export function todosLugares(): string[] {
   return Object.values(TEMAS_HISTORIA).flatMap((t) => t.lugares);
@@ -102,10 +124,19 @@ export function gerarHistoria(rng: Rng, configOuNome: string | StoryConfig = "An
   const tempo = config.tempo?.trim() || escolher(rng, TEMPOS);
   const companhia = amigo.tratamento === "amiga" ? `sua amiga ${amigo.nome}` : `seu amigo ${amigo.nome}`;
 
-  const p1 = `${protagonista} tinha ${idade} anos e morava numa cidade pequena, perto das montanhas. ${capitalize(protagonista)} adorava histórias de aventura e passava as tardes desenhando mapas no seu caderno.`;
+  const aberturas = [
+    `${protagonista} adorava histórias de aventura e passava as tardes desenhando mapas no seu caderno.`,
+    `${protagonista} vivia inventando expedições no quintal e anotando cada descoberta num caderno gasto.`,
+    `${protagonista} colecionava pedras curiosas, desenhos de mapas e histórias que a avó contava.`,
+  ];
+  const p1 = `${protagonista} tinha ${idade} anos e morava numa cidade pequena, perto das montanhas. ${escolher(rng, aberturas)}`;
   const p2 = `${capitalize(tempo)}, ${protagonista} amarrou os cadarços, vestiu um vestido ${corVestido} e pegou ${objeto} antes de sair. Como ninguém devia andar sozinho, chamou ${companhia} para ir junto.`;
   const p3 = `Os dois caminharam até ${lugar} para ${motivo}. No caminho, ${animal} apareceu entre as pedras e ficou olhando para eles, curioso, até sumir entre as árvores. Quando finalmente chegaram, ${protagonista} respirou fundo e disse: "É hoje que a gente descobre o que tem aqui dentro."`;
-  const p4 = `E foi assim, com o vestido ${corVestido}, ${objeto} na mão e ${companhia} ao lado, que ${protagonista} começou a maior aventura da sua vida.`;
+  const fechos = [
+    `E foi assim, com o vestido ${corVestido}, ${objeto} na mão e ${companhia} ao lado, que ${protagonista} começou a maior aventura da sua vida.`,
+    `Naquele dia, com ${objeto} na mão e ${companhia} ao lado, ${protagonista} deu o primeiro passo da aventura que contaria para sempre.`,
+  ];
+  const p4 = escolher(rng, fechos);
 
   const facts: Record<string, string> = {
     protagonista,

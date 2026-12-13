@@ -100,6 +100,45 @@ button:focus-visible, a:focus-visible, .checkbox input:focus-visible { outline: 
 
 footer { margin-top: 36px; color: var(--muted); font-size: 12px; line-height: 1.6; }
 
+.mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.mode-toggle button {
+  background: transparent; color: var(--ink); border: 1px solid var(--line);
+  padding: 12px; font-weight: 700; font-size: 14px; cursor: pointer; min-height: 48px;
+}
+.mode-toggle button.ativo { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.mode-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+.presets button {
+  background: #fff; color: var(--ink); border: 1px solid var(--line);
+  padding: 8px 12px; font-weight: 700; font-size: 13px; cursor: pointer; min-height: 40px; border-radius: 999px;
+}
+.presets button:hover { border-color: var(--accent); }
+
+details.topic-box summary { cursor: pointer; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); padding: 2px 0 8px; }
+details.topic-box summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.q-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.q-actions button {
+  background: transparent; color: var(--ink); border: 1px solid var(--line);
+  padding: 7px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; min-height: 36px;
+}
+.q-actions button:hover { border-color: var(--accent); }
+.q-actions button:not(.secundario) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.edit-form { display: grid; gap: 10px; }
+.edit-form label { display: grid; gap: 5px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.edit-form textarea, .edit-form input {
+  font: inherit; font-size: 16px; font-weight: 400; text-transform: none; letter-spacing: normal;
+  padding: 10px 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); width: 100%;
+}
+.edit-form textarea:focus, .edit-form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.prompt-interno .prompt-intro { font-size: 14.5px; line-height: 1.6; color: #4a443a; margin: 0 0 14px; }
+.prompt-interno .prompt-text { max-height: 240px; }
+.controls .prompt-box { margin: 0; border: 0; padding: 0; background: transparent; }
+@media print { .q-actions, .edit-form { display: none !important; } }
+
 .topic-box { border: 1px solid var(--line); margin: 0; padding: 14px; display: grid; gap: 12px; }
 .topic-box legend { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); padding: 0 6px; }
 .topic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; }

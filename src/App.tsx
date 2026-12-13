@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import Figure from "@/components/Figure";
 import { BANCAS, type BancaId } from "@/lib/bancas";
-import { TEMA_LABELS, type Difficulty, type SelecaoTema } from "@/lib/math";
+import { GERADORES, TEMA_LABELS, type Difficulty, type Question, type SelecaoTema } from "@/lib/math";
+import { criarRng } from "@/lib/rng";
 import { montarPromptIA, montarProva, type Prova, type PromptExtra } from "@/lib/prova";
 import {
   AMIGOS,
@@ -13,6 +14,8 @@ import {
   type StoryConfig,
   type TemaId,
 } from "@/lib/story";
+
+type EdicaoQuestao = { statement?: string; answer?: string; solution?: string; hidden?: boolean };
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
@@ -32,6 +35,11 @@ export default function App() {
   const [incluirHistoria, setIncluirHistoria] = useState(true);
   const [banca, setBanca] = useState<BancaId>("enem");
   const [qtdHistoria, setQtdHistoria] = useState(2);
+  const [modo, setModo] = useState<"motor" | "prompt">("motor");
+  const [edicoes, setEdicoes] = useState<Record<string, EdicaoQuestao>>({});
+  const [trocas, setTrocas] = useState<Record<string, number>>({});
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [rascunho, setRascunho] = useState({ statement: "", answer: "", solution: "" });
   const [mostrarGabarito, setMostrarGabarito] = useState(true);
   const [prova, setProva] = useState<Prova>(() =>
     montarProva({
@@ -103,6 +111,9 @@ export default function App() {
       return;
     }
     setErro(null);
+    setEdicoes({});
+    setTrocas({});
+    setEditandoId(null);
     setProva(montarProva(opcoes));
     setCopiado(false);
   }
@@ -124,6 +135,85 @@ export default function App() {
     } catch {
       setCopiado(false);
     }
+  }
+
+  function limparEdicoes() {
+    setEdicoes({});
+    setTrocas({});
+    setEditandoId(null);
+  }
+
+  function trocarQuestao(q: Question) {
+    const gerador = GERADORES[q.kind];
+    if (!gerador) return;
+    const base = trocas[q.id] ?? 0;
+    for (let tentativa = 1; tentativa <= 8; tentativa += 1) {
+      const rng = criarRng(`${prova.seed}|troca|${q.id}|${base + tentativa}`);
+      const nova = gerador(rng, q.id, prova.difficulty);
+      if (nova.statement !== q.statement) {
+        setTrocas((atual) => ({ ...atual, [q.id]: base + tentativa }));
+        setEdicoes((atual) => {
+          const proximo = { ...atual };
+          delete proximo[q.id];
+          return proximo;
+        });
+        setEditandoId(null);
+        setProva((prev) => (prev ? { ...prev, math: prev.math.map((m) => (m.id === q.id ? nova : m)) } : prev));
+        return;
+      }
+    }
+  }
+
+  function iniciarEdicao(q: Question) {
+    setEditandoId(q.id);
+    setRascunho({ statement: q.statement, answer: q.answer, solution: q.solution });
+  }
+
+  function salvarEdicao(id: string) {
+    setEdicoes((atual) => ({ ...atual, [id]: { ...atual[id], ...rascunho } }));
+    setEditandoId(null);
+  }
+
+  function ocultarQuestao(id: string) {
+    setEdicoes((atual) => ({ ...atual, [id]: { ...atual[id], hidden: true } }));
+  }
+
+  const questaoEditada = (q: Question): Question => {
+    const e = edicoes[q.id];
+    return {
+      ...q,
+      statement: e?.statement ?? q.statement,
+      answer: e?.answer ?? q.answer,
+      solution: e?.solution ?? q.solution,
+    };
+  };
+  const mathVisiveis = prova.math.filter((q) => !edicoes[q.id]?.hidden).map(questaoEditada);
+
+  function aplicarPreset(tipo: "padrao" | "revisao" | "so-matematica") {
+    const todasUma = Object.fromEntries(Object.keys(TEMA_LABELS).map((t) => [t, 1]));
+    const config =
+      tipo === "padrao"
+        ? { quantidades: QUANTIDADES_INICIAIS, dificuldade: "medio" as Difficulty, incluir: true, qtdHist: 2 }
+        : tipo === "revisao"
+          ? { quantidades: todasUma, dificuldade: "facil" as Difficulty, incluir: false, qtdHist: 0 }
+          : { quantidades: QUANTIDADES_INICIAIS, dificuldade: "medio" as Difficulty, incluir: false, qtdHist: 0 };
+    setQuantidades(config.quantidades);
+    setDificuldade(config.dificuldade);
+    setIncluirHistoria(config.incluir);
+    setQtdHistoria(config.qtdHist);
+    limparEdicoes();
+    setErro(null);
+    setProva(
+      montarProva({
+        ...opcoes,
+        selecao: Object.entries(config.quantidades)
+          .filter(([, q]) => q > 0)
+          .map(([tema, quantidade]) => ({ tema, quantidade })),
+        dificuldade: config.dificuldade,
+        incluirHistoria: config.incluir,
+        quantidadeHistoriaItens: config.qtdHist,
+      }),
+    );
   }
 
   const selectHistoria = (
@@ -151,11 +241,21 @@ export default function App() {
           <h1>Gerador de Prova</h1>
           <p>Monte, gere outra versão pela semente e imprima com gabarito.</p>
         </div>
-        <p className="topbar-note">sem IA · questão inédita a cada semente</p>
+        <p className="topbar-note">questão inédita a cada semente</p>
       </header>
 
       <div className="builder-layout">
       <section className="controls no-print" aria-label="Montar prova">
+        <div className="mode-toggle" role="tablist" aria-label="Como gerar">
+          <button type="button" role="tab" aria-selected={modo === "motor"} className={modo === "motor" ? "ativo" : ""} onClick={() => setModo("motor")}>
+            Motor da casa
+          </button>
+          <button type="button" role="tab" aria-selected={modo === "prompt"} className={modo === "prompt" ? "ativo" : ""} onClick={() => setModo("prompt")}>
+            Prompt para IA
+          </button>
+        </div>
+        {modo === "motor" ? (
+        <>
         <div className="controls-row">
           <div className="field">
             <label htmlFor="seed">Semente (versão da prova)</label>
@@ -194,6 +294,13 @@ export default function App() {
           </label>
         </div>
 
+        <div className="presets" aria-label="Modelos rápidos">
+          <span>Modelos rápidos:</span>
+          <button type="button" onClick={() => aplicarPreset("padrao")}>Prova mensal padrão</button>
+          <button type="button" onClick={() => aplicarPreset("revisao")}>Revisão rápida</button>
+          <button type="button" onClick={() => aplicarPreset("so-matematica")}>Só matemática</button>
+        </div>
+
         <fieldset className="topic-box">
           <legend>Matemática — tema × quantidade</legend>
           <div className="topic-grid">
@@ -219,8 +326,8 @@ export default function App() {
         </fieldset>
 
         {incluirHistoria ? (
-          <fieldset className="topic-box">
-            <legend>História — trave o que importa; o resto sorteia</legend>
+          <details className="topic-box">
+            <summary>História — trave o que importa; o resto sorteia</summary>
             <div className="controls-row">
               <div className="field">
                 <label htmlFor="protagonista">Protagonista</label>
@@ -245,7 +352,7 @@ export default function App() {
               {selectHistoria("objeto", "Objeto levado", objeto, setObjeto, [...OBJETOS])}
               {selectHistoria("animal", "Animal no caminho", animal, setAnimal, [...ANIMAIS])}
             </div>
-          </fieldset>
+          </details>
         ) : null}
 
         {erro ? <p className="warning-inline" role="alert">{erro}</p> : null}
@@ -270,6 +377,51 @@ export default function App() {
             Imprimir / salvar PDF
           </button>
         </div>
+        </>
+        ) : (
+          <div className="prompt-interno">
+            <p className="prompt-intro">
+              Preencha tema, objetivo e formato — o prompt sai montado. Copie, abra o ChatGPT e cole com Ctrl+V.
+            </p>
+            <div className="field">
+              <label htmlFor="pObjetivo">Por que / objetivo da prova</label>
+              <input id="pObjetivo" value={objetivo} onChange={(e) => setObjetivo(e.target.value)} />
+            </div>
+            <div className="controls-row">
+              <div className="field">
+                <label htmlFor="pTurma">Turma/ano</label>
+                <input id="pTurma" value={turma} placeholder="Ex.: 9º ano B" onChange={(e) => setTurma(e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor="pTempo">Tempo de prova</label>
+                <input id="pTempo" value={tempo} placeholder="Ex.: 50 min" onChange={(e) => setTempo(e.target.value)} />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="pFormato">Como deve voltar (formato de saída)</label>
+              <input id="pFormato" value={formato} onChange={(e) => setFormato(e.target.value)} />
+            </div>
+            <div className="field">
+              <label htmlFor="pObservacoes">Observações livres (regras suas)</label>
+              <textarea
+                id="pObservacoes"
+                rows={3}
+                value={observacoes}
+                placeholder="Ex.: usar triângulo retângulo com hipotenusa 13; sem calculadora; história em uma caverna com uma lanterna."
+                onChange={(e) => setObservacoes(e.target.value)}
+              />
+            </div>
+            <pre className="prompt-text">{promptIA}</pre>
+            <div className="actions" style={{ marginTop: 12 }}>
+              <button type="button" onClick={copiarEAbrirChat}>
+                {copiado ? "Copiado! Abrindo o ChatGPT…" : "Copiar prompt e abrir o ChatGPT"}
+              </button>
+              <button type="button" className="secondary" onClick={copiarPrompt}>
+                {copiado ? "Prompt copiado ✓" : "Só copiar"}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {prova ? (
@@ -288,14 +440,42 @@ export default function App() {
 
           <h3>Parte 1 — Matemática</h3>
           <ol>
-            {prova.math.map((q) => (
+            {mathVisiveis.map((q) => (
               <li key={q.id}>
-                {q.statement}
-                {q.figure ? (
-                  <span className="figure-box">
-                    <Figure data={q.figure} />
+                {editandoId === q.id ? (
+                  <span className="edit-form">
+                    <label>
+                      Enunciado
+                      <textarea rows={3} value={rascunho.statement} onChange={(e) => setRascunho({ ...rascunho, statement: e.target.value })} />
+                    </label>
+                    <label>
+                      Resposta
+                      <input value={rascunho.answer} onChange={(e) => setRascunho({ ...rascunho, answer: e.target.value })} />
+                    </label>
+                    <label>
+                      Resolução
+                      <textarea rows={2} value={rascunho.solution} onChange={(e) => setRascunho({ ...rascunho, solution: e.target.value })} />
+                    </label>
+                    <span className="q-actions">
+                      <button type="button" onClick={() => salvarEdicao(q.id)}>Salvar edição</button>
+                      <button type="button" className="secundario" onClick={() => setEditandoId(null)}>Cancelar</button>
+                    </span>
                   </span>
-                ) : null}
+                ) : (
+                  <>
+                    {q.statement}
+                    {q.figure ? (
+                      <span className="figure-box">
+                        <Figure data={q.figure} />
+                      </span>
+                    ) : null}
+                    <span className="q-actions no-print">
+                      <button type="button" className="secundario" onClick={() => trocarQuestao(q)} aria-label={`Trocar questão ${q.id}`}>Trocar</button>
+                      <button type="button" className="secundario" onClick={() => iniciarEdicao(q)} aria-label={`Editar questão ${q.id}`}>Editar</button>
+                      <button type="button" className="secundario" onClick={() => ocultarQuestao(q.id)} aria-label={`Excluir questão ${q.id}`}>Excluir</button>
+                    </span>
+                  </>
+                )}
               </li>
             ))}
           </ol>
@@ -308,7 +488,7 @@ export default function App() {
                   <p key={i}>{p}</p>
                 ))}
               </div>
-              <ol start={prova.math.length + 1}>
+              <ol start={mathVisiveis.length + 1}>
                 {prova.story.questions.map((q) => (
                   <li key={q.question}>{q.question}</li>
                 ))}
@@ -339,7 +519,7 @@ export default function App() {
             <section className="answer-key" aria-label="Gabarito do professor">
               <h3>Gabarito (somente do professor)</h3>
               <ol>
-                {prova.math.map((q) => (
+                {mathVisiveis.map((q) => (
                   <li key={q.id}>
                     <strong>{q.answer}</strong>
                     <span className="solution">{q.solution}</span>
@@ -367,6 +547,7 @@ export default function App() {
       )}
       </div>
 
+      {modo === "motor" ? (
       <section className="prompt-box no-print" aria-labelledby="modo-ia">
         <h2 id="modo-ia">Quer outro tema ou formato? Gere com IA externa (um clique)</h2>
         <p>
@@ -416,6 +597,7 @@ export default function App() {
           No chat, cole com <strong>Ctrl+V</strong> e envie. O prompt já pede prova e gabarito separados.
         </p>
       </section>
+      ) : null}
 
       <footer>
         MVP local: nada sai do seu navegador. Nomes de alunos não são salvos (a versão é a semente, não o aluno).
