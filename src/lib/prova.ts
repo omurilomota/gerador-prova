@@ -1,4 +1,5 @@
 import { BANCAS, gerarItensHistoria, type BancaId, type HistoriaItem } from "./bancas";
+import { gerarItensEnemMatematica, type EnemMathItem } from "./enem-math";
 import { gerarPorTemas, TEMA_LABELS, type Difficulty, type Question, type SelecaoTema } from "./math";
 import { criarRng } from "./rng";
 import { gerarHistoria, TEMAS_HISTORIA, type Story, type StoryConfig } from "./story";
@@ -8,6 +9,7 @@ export type Prova = {
   math: Question[];
   story: Story | null;
   itensHistoria: HistoriaItem[];
+  itensMatematica: EnemMathItem[];
   banca: BancaId;
   difficulty: Difficulty;
 };
@@ -20,6 +22,7 @@ export type ProvaOpcoes = {
   historia: StoryConfig;
   banca?: BancaId;
   quantidadeHistoriaItens?: number;
+  quantidadeMatematicaEnem?: number;
 };
 
 /** Monta a prova inteira a partir de uma única seed: reprodutível e única por versão. */
@@ -29,7 +32,8 @@ export function montarProva(opcoes: ProvaOpcoes): Prova {
   const story = opcoes.incluirHistoria ? gerarHistoria(rng, opcoes.historia) : null;
   const banca = opcoes.banca ?? "enem";
   const itensHistoria = gerarItensHistoria(rng, opcoes.quantidadeHistoriaItens ?? 0, banca);
-  return { seed: opcoes.seed, math, story, itensHistoria, banca, difficulty: opcoes.dificuldade };
+  const itensMatematica = gerarItensEnemMatematica(rng, opcoes.quantidadeMatematicaEnem ?? 0, banca);
+  return { seed: opcoes.seed, math, story, itensHistoria, itensMatematica, banca, difficulty: opcoes.dificuldade };
 }
 
 export type PromptExtra = {
@@ -74,6 +78,11 @@ export function montarPromptIA(opcoes: ProvaOpcoes, extra: PromptExtra = {}): st
     );
   }
 
+  if ((opcoes.quantidadeMatematicaEnem ?? 0) > 0) {
+    partes.push(
+      `Inclua também ${opcoes.quantidadeMatematicaEnem} questões de MATEMÁTICA contextualizadas no perfil ${BANCAS[opcoes.banca ?? "enem"].rotulo}: situação-problema com contexto real, comando direto e alternativas numéricas com distratores do erro típico (operação invertida, parcela errada, unidade trocada).`,
+    );
+  }
   partes.push(
     `REGRAS: ${extra.observacoes?.trim() || "Português do Brasil, linguagem adequada à idade. Não repetir questões conhecidas de livros ou sites. Não explique nada além do pedido."}`,
     `COMO DEVE VOLTAR (formato de saída): ${extra.formato?.trim() || "1) PROVA — apenas enunciados numerados, sem respostas. 2) Linha separadora: --- GABARITO --- 3) GABARITO — resposta de cada item, com a conta curta da resolução."}`,

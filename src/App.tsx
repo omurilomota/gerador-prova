@@ -35,6 +35,7 @@ export default function App() {
   const [incluirHistoria, setIncluirHistoria] = useState(true);
   const [banca, setBanca] = useState<BancaId>("enem");
   const [qtdHistoria, setQtdHistoria] = useState(2);
+  const [qtdEnemMat, setQtdEnemMat] = useState(2);
   const [modo, setModo] = useState<"motor" | "prompt">("motor");
   const [edicoes, setEdicoes] = useState<Record<string, EdicaoQuestao>>({});
   const [trocas, setTrocas] = useState<Record<string, number>>({});
@@ -53,6 +54,7 @@ export default function App() {
       historia: { protagonista: "Ana" },
       banca: "enem",
       quantidadeHistoriaItens: 2,
+      quantidadeMatematicaEnem: 2,
     }),
   );
   const [erro, setErro] = useState<string | null>(null);
@@ -95,8 +97,8 @@ export default function App() {
   }, [protagonista, temaHistoria, idadeTxt, amigo, cor, lugar, objeto, animal]);
 
   const opcoes = useMemo(
-    () => ({ seed, selecao, dificuldade, incluirHistoria, historia: historiaConfig, banca, quantidadeHistoriaItens: qtdHistoria }),
-    [seed, selecao, dificuldade, incluirHistoria, historiaConfig, banca, qtdHistoria],
+    () => ({ seed, selecao, dificuldade, incluirHistoria, historia: historiaConfig, banca, quantidadeHistoriaItens: qtdHistoria, quantidadeMatematicaEnem: qtdEnemMat }),
+    [seed, selecao, dificuldade, incluirHistoria, historiaConfig, banca, qtdHistoria, qtdEnemMat],
   );
 
   const promptExtra: PromptExtra = useMemo(
@@ -282,6 +284,13 @@ export default function App() {
             <input
               id="qtdHistoria" type="number" min={0} max={10} value={qtdHistoria}
               onChange={(e) => setQtdHistoria(Math.max(0, Math.min(10, Number(e.target.value) || 0)))}
+            />
+          </div>
+          <div className="field" style={{ flex: "0 1 170px" }}>
+            <label htmlFor="qtdEnemMat">Matemática ENEM</label>
+            <input
+              id="qtdEnemMat" type="number" min={0} max={10} value={qtdEnemMat}
+              onChange={(e) => setQtdEnemMat(Math.max(0, Math.min(10, Number(e.target.value) || 0)))}
             />
           </div>
           <label className="checkbox">
@@ -515,6 +524,25 @@ export default function App() {
             </>
           ) : null}
 
+          {prova.itensMatematica.length > 0 ? (
+            <>
+              <h3>Parte 4 — Matemática contextualizada · estilo {BANCAS[prova.banca].rotulo}</h3>
+              <div className="hist-itens">
+                {prova.itensMatematica.map((item) => (
+                  <article key={item.id} className="hist-item">
+                    <p className="hist-estimulo">{item.contexto}</p>
+                    <p className="hist-comando">{item.enunciado}</p>
+                    <ol type="A" className="hist-alts">
+                      {item.alternativas.map((alt) => (
+                        <li key={alt}>{alt}</li>
+                      ))}
+                    </ol>
+                  </article>
+                ))}
+              </div>
+            </>
+          ) : null}
+
           {mostrarGabarito ? (
             <section className="answer-key" aria-label="Gabarito do professor">
               <h3>Gabarito (somente do professor)</h3>
@@ -533,6 +561,12 @@ export default function App() {
                 {prova.itensHistoria.map((item) => (
                   <li key={item.id}>
                     História ({item.tema}): <strong>{item.gabarito}) {item.corretaTexto}</strong>
+                    <span className="solution">{item.explicacao}</span>
+                  </li>
+                ))}
+                {prova.itensMatematica.map((item) => (
+                  <li key={item.id}>
+                    Matemática ENEM ({item.tema}): <strong>{item.gabarito}) {item.corretaTexto}</strong>
                     <span className="solution">{item.explicacao}</span>
                   </li>
                 ))}
