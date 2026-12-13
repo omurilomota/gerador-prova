@@ -77,3 +77,20 @@ Gabarito: **B**.
 Justificativa estrutural: B é a única alternativa diretamente sustentada pelo estímulo (liberdade formal × barreiras persistentes). A e E contradizem o texto (igualdade imediata/sem restrições); C é negada pela menção às organizações; D extrapola (universalização não afirmada). Dificuldade-alvo: média (inferência local com distratores de contradição e exagero, padrão do bloco CH).
 
 Nota de autoria: estímulo redigido para este piloto, sem transcrição de fonte real nem de questão oficial. Para uso real, substituir por fonte primária/secundária com crédito completo, no padrão de fonte visível nos cadernos ENEM.
+
+---
+
+## Aprofundamento ENEM 2018/2019 (segunda rodada de pesquisa, 13/12/2026)
+
+Mapeamento item a item do Dia 1 de 2019 (46–90 em Ciências Humanas) e amostra de 2018, a partir dos PDFs oficiais do INEP:
+
+- **Anatomia recorrente:** texto-base adaptado com crédito (“Disponível em…”, “(adaptado)”) ou fonte primária/notícia como documento; **comando-frase de uma oração** logo antes das alternativas (lacuna completada pelas alternativas, pergunta indireta curta ou enunciado conceitual); alternativas A–E em **sintagmas nominais paralelos**, mesma moldura e extensão semelhante.
+- **Comandos observados:** exemplificação histórica, reação/causa, evidência de processo, caracterização, fundamento em fonte legal, finalidade, possibilitação/consequência, crítica e combinação dupla (“duas características… são:”, “respectivamente” com TEXTO I/II).
+- **Distratores:** mesmo campo conceitual e mesma moldura sintática da correta; vizinhos temporais/de ator; em itens duplos, combinações que acertam um elemento e erram o outro (força a leitura dos dois textos). Sem pistas formais (nada de “todas estão corretas” nem extensão díspar).
+- **Temas 2019:** espaço atlântico/tráfico, cercamentos na Inglaterra, Independência e gênero, mercantilismo × liberalismo, Constituição de 1824 e voto censitário, quilombos e território, Revolta da Vacina, candangos/Brasília, trabalho análogo à escravidão hoje.
+
+**Implicação para o gerador:** nosso piloto em `src/lib/bancas.ts` já segue a anatomia (estímulo → comando → alternativas paralelas do mesmo tema), mas os tipos implementados são identificação de conceito e consequência. O **Modelo C (cronologia/resposta dupla “respectivamente”, com distratores por recombinação de pares)** ficou mapeado e é a próxima expansão natural do banco — não foi implementado nesta rodada.
+
+**Divergências por edição (não são erro):** FUVEST 2026 tinha 90 itens na 1ª fase; o Guia FUVEST **2027** indica **80** — parâmetro deve ser versionado por edição. Unicamp: 1ª fase 72×4 confirmada em 2027; 2ª fase CH foi a 18 questões (de 20) a partir do ingresso 2026.
+
+**VUNESP/Famema:** a Fundação Vunesp seguiu bloqueada (403). O desenho verificado é o da **Famema 2027** (cliente Vunesp: fase única, Prova II com 40 objetivas ×5 incluindo **História 5**, 8 discursivas de área-meio, redação) — exemplo de desenho classificatório, **não** proxy do vestibular Unesp (seriado, não verificado).
