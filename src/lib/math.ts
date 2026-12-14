@@ -2,6 +2,9 @@ import { embaralhar, inteiro, type Rng } from "./rng";
 
 export type Difficulty = "facil" | "medio" | "desafio";
 
+/** Valor de π que o enunciado manda usar — cálculo e resolução usam o mesmo. */
+export const PI_USADO = 3.14;
+
 export type FigureData =
   | { type: "triangle"; sides: [number, number, number]; right: boolean }
   | { type: "rectangle"; base: number; height: number }
@@ -16,6 +19,7 @@ export type Question = {
   answer: string;
   solution: string;
   figure?: FigureData;
+  params?: Record<string, number | string | boolean | number[]>;
 };
 
 type Generator = (rng: Rng, id: string, difficulty?: Difficulty) => Question;
@@ -47,6 +51,7 @@ export function raizQuadradaPerfeita(rng: Rng, id: string, difficulty: Difficult
     statement: `Calcule a raiz quadrada de ${n}.`,
     answer: String(k),
     solution: `√${n} = ${k}, porque ${k} × ${k} = ${n}.`,
+    params: { k, n },
   };
 }
 
@@ -61,6 +66,7 @@ export function raizQuadradaAproximada(rng: Rng, id: string, difficulty: Difficu
     statement: `Aproxime √${n} com duas casas decimais.`,
     answer: valor.toFixed(2).replace(".", ","),
     solution: `${Math.floor(valor)}² = ${Math.floor(valor) ** 2} e ${Math.ceil(valor)}² = ${Math.ceil(valor) ** 2}; logo, √${n} ≈ ${valor.toFixed(2).replace(".", ",")}.`,
+    params: { n },
   };
 }
 
@@ -73,6 +79,7 @@ export function quadradoPerfeito(rng: Rng, id: string, difficulty: Difficulty = 
     statement: `Quanto vale ${n}² (n ao quadrado)?`,
     answer: String(n * n),
     solution: `${n}² = ${n} × ${n} = ${n * n}.`,
+    params: { n },
   };
 }
 
@@ -90,6 +97,7 @@ export function pitagoras(rng: Rng, id: string, difficulty: Difficulty = "medio"
     answer: `${c} cm`,
     solution: `h² = ${a}² + ${b}² = ${a * a} + ${b * b} = ${c * c}, então h = ${c} cm.`,
     figure: { type: "triangle", sides: [a, b, c], right: true },
+    params: { a, b, c },
   };
 }
 
@@ -97,18 +105,35 @@ export function classificacaoTriangulo(rng: Rng, id: string, difficulty: Difficu
   const tipo = (["equilatero", "isosceles", "escaleno"] as const)[inteiro(rng, 0, 2)];
   const s = faixa(rng, difficulty, [3, 8], [4, 12], [6, 20]);
   let lados: [number, number, number];
-  if (tipo === "equilatero") lados = [s, s, s];
-  else if (tipo === "isosceles") lados = [s, s, inteiro(rng, 3, 15)];
-  else {
-    let x = inteiro(rng, 3, 10);
-    let y = inteiro(rng, 3, 12);
-    let z = inteiro(rng, 3, 14);
-    while (x === y || y === z || x === z || x + y <= z || x + z <= y || y + z <= x) {
-      x = inteiro(rng, 3, 14);
-      y = inteiro(rng, 3, 15);
-      z = inteiro(rng, 3, 16);
+  if (tipo === "equilatero") {
+    lados = [s, s, s];
+  } else if (tipo === "isosceles") {
+    // t ≠ s, t ≥ 2 e t < 2s: garante s + s > t (e s + t > s) por construção.
+    let t = inteiro(rng, 2, 2 * s - 1);
+    while (t === s) t = inteiro(rng, 2, 2 * s - 1);
+    lados = [s, s, t];
+  } else {
+    // Escaleno por rejeição, mantendo a faixa da dificuldade: lados distintos
+    // E desigualdade triangular nas três comparações.
+    let x = faixa(rng, difficulty, [3, 8], [4, 12], [6, 20]);
+    let y = faixa(rng, difficulty, [3, 8], [4, 12], [6, 20]);
+    let z = faixa(rng, difficulty, [3, 8], [4, 12], [6, 20]);
+    let tentativas = 0;
+    while (
+      (x === y || y === z || x === z || x + y <= z || x + z <= y || y + z <= x) &&
+      tentativas < 1000
+    ) {
+      tentativas += 1;
+      x = faixa(rng, difficulty, [3, 8], [4, 12], [6, 20]);
+      y = faixa(rng, difficulty, [3, 8], [4, 12], [6, 20]);
+      z = faixa(rng, difficulty, [3, 8], [4, 12], [6, 20]);
     }
-    lados = [x, y, z];
+    if (x === y || y === z || x === z || x + y <= z || x + z <= y || y + z <= x) {
+      // Fallback determinístico (quase nunca alcançado): distintos e válidos.
+      lados = [s, s + 1, s + 2];
+    } else {
+      lados = [x, y, z];
+    }
   }
   const resposta = tipo === "equilatero" ? "Equilátero" : tipo === "isosceles" ? "Isósceles" : "Escaleno";
   const motivo =
@@ -125,13 +150,15 @@ export function classificacaoTriangulo(rng: Rng, id: string, difficulty: Difficu
     answer: resposta,
     solution: `${resposta}, porque ${motivo}.`,
     figure: { type: "triangle", sides: lados, right: false },
+    params: { lados: [...lados], tipo },
   };
 }
 
 export function perimetroTriangulo(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
   const a = faixa(rng, difficulty, [2, 9], [3, 15], [8, 30]);
   const b = faixa(rng, difficulty, [2, 9], [3, 15], [8, 30]);
-  const c = faixa(rng, difficulty, [2, 9], [3, 15], [8, 30]);
+  // c estritamente entre |a − b| e a + b: desigualdade triangular garantida.
+  const c = inteiro(rng, Math.abs(a - b) + 1, a + b - 1);
   return {
     id,
     kind: "perimetro-triangulo",
@@ -140,6 +167,7 @@ export function perimetroTriangulo(rng: Rng, id: string, difficulty: Difficulty 
     answer: `${a + b + c} cm`,
     solution: `Perímetro = ${a} + ${b} + ${c} = ${a + b + c} cm.`,
     figure: { type: "triangle", sides: [a, b, c], right: false },
+    params: { a, b, c, lados: [a, b, c] },
   };
 }
 
@@ -154,6 +182,7 @@ export function areaTriangulo(rng: Rng, id: string, difficulty: Difficulty = "me
     statement: `Um triângulo tem base de ${base} cm e altura de ${altura} cm. Qual é a área?`,
     answer: `${fmt(area)} cm²`,
     solution: `Área = (base × altura) ÷ 2 = (${base} × ${altura}) ÷ 2 = ${fmt(area)} cm².`,
+    params: { base, altura },
   };
 }
 
@@ -168,6 +197,7 @@ export function anguloTriangulo(rng: Rng, id: string, difficulty: Difficulty = "
     statement: `Dois ângulos internos de um triângulo medem ${a}° e ${b}°. Quanto mede o terceiro ângulo?`,
     answer: `${c}°`,
     solution: `A soma dos ângulos internos é 180°: 180 − ${a} − ${b} = ${c}°.`,
+    params: { a, b, c },
   };
 }
 
@@ -182,6 +212,7 @@ export function areaRetangulo(rng: Rng, id: string, difficulty: Difficulty = "me
     answer: `${base * altura} m²`,
     solution: `Área = base × altura = ${base} × ${altura} = ${base * altura} m².`,
     figure: { type: "rectangle", base, height: altura },
+    params: { base, altura },
   };
 }
 
@@ -196,6 +227,7 @@ export function perimetroRetangulo(rng: Rng, id: string, difficulty: Difficulty 
     answer: `${2 * (base + altura)} cm`,
     solution: `Perímetro = 2 × (${base} + ${altura}) = ${2 * (base + altura)} cm.`,
     figure: { type: "rectangle", base, height: altura },
+    params: { base, altura },
   };
 }
 
@@ -209,6 +241,7 @@ export function areaParalelogramo(rng: Rng, id: string, difficulty: Difficulty =
     statement: `Um paralelogramo tem base de ${base} cm e altura de ${altura} cm. Qual é a área?`,
     answer: `${base * altura} cm²`,
     solution: `Área = base × altura = ${base} × ${altura} = ${base * altura} cm².`,
+    params: { base, altura },
   };
 }
 
@@ -224,14 +257,17 @@ export function areaTrapezio(rng: Rng, id: string, difficulty: Difficulty = "med
     statement: `Um trapézio tem bases de ${maior} cm e ${menor} cm e altura de ${altura} cm. Qual é a área?`,
     answer: `${fmt(area)} cm²`,
     solution: `Área = (base maior + base menor) × altura ÷ 2 = (${maior} + ${menor}) × ${altura} ÷ 2 = ${fmt(area)} cm².`,
+    params: { maior, menor, altura, baseMaior: maior, baseMenor: menor },
   };
 }
 
 export function circulo(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
   const raio = faixa(rng, difficulty, [2, 6], [3, 10], [5, 20]);
   const querArea = rng() > 0.5;
-  const valor = querArea ? Math.PI * raio * raio : 2 * Math.PI * raio;
+  const formula = querArea ? "area" : "perimetro";
+  const valor = querArea ? PI_USADO * raio * raio : 2 * PI_USADO * raio;
   const texto = valor.toFixed(2).replace(".", ",");
+  const textoPi = PI_USADO.toFixed(2).replace(".", ",");
   return {
     id,
     kind: "circulo",
@@ -241,9 +277,10 @@ export function circulo(rng: Rng, id: string, difficulty: Difficulty = "medio"):
       : `Calcule o perímetro de uma circunferência de raio ${raio} cm (use π ≈ 3,14).`,
     answer: `${texto} ${querArea ? "cm²" : "cm"}`,
     solution: querArea
-      ? `Área = π × r² = 3,14 × ${raio}² ≈ ${texto} cm².`
-      : `Perímetro = 2 × π × r = 2 × 3,14 × ${raio} ≈ ${texto} cm.`,
+      ? `Área = π × r² = ${textoPi} × ${raio}² ≈ ${texto} cm².`
+      : `Perímetro = 2 × π × r = 2 × ${textoPi} × ${raio} ≈ ${texto} cm.`,
     figure: { type: "circle", radius: raio },
+    params: { raio, formula },
   };
 }
 
@@ -262,6 +299,7 @@ export function fracaoSimplificar(rng: Rng, id: string, difficulty: Difficulty =
     answer: `${num / d}/${den / d}`,
     solution: `Dividindo numerador e denominador por ${d}: ${num}/${den} = ${num / d}/${den / d}.`,
     figure: { type: "fraction", numerator: num / d, denominator: den / d },
+    params: { num, den },
   };
 }
 
@@ -278,6 +316,7 @@ export function porcentagem(rng: Rng, id: string, difficulty: Difficulty = "medi
     statement: `Quanto vale ${percentual}% de ${base}?`,
     answer: fmt(valor),
     solution: `${base} × ${percentual} ÷ 100 = ${fmt(valor)}.`,
+    params: { percentual, base },
   };
 }
 
@@ -292,6 +331,7 @@ export function equacaoPrimeiroGrau(rng: Rng, id: string, difficulty: Difficulty
     statement: `Resolva a equação: ${a}x + ${b} = ${a * x + b}.`,
     answer: `x = ${x}`,
     solution: `${a}x = ${a * x + b} − ${b} = ${a * x}; logo x = ${a * x} ÷ ${a} = ${x}.`,
+    params: { a, b, x, resultado: a * x + b },
   };
 }
 
@@ -343,14 +383,19 @@ export function gerarMatematica(rng: Rng, quantidade: number, difficulty: Diffic
 
 export type SelecaoTema = { tema: string; quantidade: number };
 
-/** Gera exatamente a seleção pedida (tema × quantidade), com enunciados únicos e ordem embaralhada. */
-export function gerarPorTemas(
+/**
+ * Gera a seleção pedida (tema × quantidade) com enunciados únicos e ordem
+ * embaralhada. Se as tentativas se esgotarem sem completar um tema, registra
+ * um aviso em vez de repetir enunciado em silêncio.
+ */
+export function gerarPorTemasComAviso(
   rng: Rng,
   selecao: SelecaoTema[],
   difficulty: Difficulty = "medio",
-  totalLimite?: number,
-): Question[] {
+  limite?: number,
+): { questoes: Question[]; avisos: string[] } {
   const questoes: Question[] = [];
+  const avisos: string[] = [];
   const enunciados = new Set<string>();
 
   for (const item of selecao) {
@@ -358,7 +403,7 @@ export function gerarPorTemas(
     if (!gerador) continue;
     let produzidas = 0;
     let tentativas = 0;
-    while (produzidas < item.quantidade && tentativas < 100) {
+    while (produzidas < item.quantidade && tentativas < 1000) {
       tentativas += 1;
       const candidata = gerador(rng, "tmp", difficulty);
       if (!enunciados.has(candidata.statement)) {
@@ -367,8 +412,23 @@ export function gerarPorTemas(
         produzidas += 1;
       }
     }
+    if (produzidas < item.quantidade) {
+      avisos.push(
+        `tema ${item.tema}: pedidas ${item.quantidade}, geradas ${produzidas} sem repetir enunciado`,
+      );
+    }
   }
 
   const embaralhadas = embaralhar(rng, questoes).map((q, i) => ({ ...q, id: `m${i + 1}` }));
-  return totalLimite ? embaralhadas.slice(0, totalLimite) : embaralhadas;
+  return { questoes: limite ? embaralhadas.slice(0, limite) : embaralhadas, avisos };
+}
+
+/** Gera exatamente a seleção pedida (tema × quantidade), com enunciados únicos e ordem embaralhada. */
+export function gerarPorTemas(
+  rng: Rng,
+  selecao: SelecaoTema[],
+  difficulty: Difficulty = "medio",
+  totalLimite?: number,
+): Question[] {
+  return gerarPorTemasComAviso(rng, selecao, difficulty, totalLimite).questoes;
 }
