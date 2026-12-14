@@ -1,12 +1,13 @@
 import { BANCAS, gerarItensHistoria, type BancaId, type HistoriaItem } from "./bancas";
 import { gerarItensEnemMatematica, type EnemMathItem } from "./enem-math";
-import { gerarPorTemas, TEMA_LABELS, type Difficulty, type Question, type SelecaoTema } from "./math";
+import { gerarPorTemasComAviso, TEMA_LABELS, type Difficulty, type Question, type SelecaoTema } from "./math";
 import { criarRng } from "./rng";
 import { gerarHistoria, TEMAS_HISTORIA, type Story, type StoryConfig } from "./story";
 
 export type Prova = {
   seed: string;
   math: Question[];
+  avisos: string[];
   story: Story | null;
   itensHistoria: HistoriaItem[];
   itensMatematica: EnemMathItem[];
@@ -28,12 +29,12 @@ export type ProvaOpcoes = {
 /** Monta a prova inteira a partir de uma única seed: reprodutível e única por versão. */
 export function montarProva(opcoes: ProvaOpcoes): Prova {
   const rng = criarRng(opcoes.seed || "prova");
-  const math = gerarPorTemas(rng, opcoes.selecao, opcoes.dificuldade);
+  const { questoes: math, avisos } = gerarPorTemasComAviso(rng, opcoes.selecao, opcoes.dificuldade);
   const story = opcoes.incluirHistoria ? gerarHistoria(rng, opcoes.historia) : null;
   const banca = opcoes.banca ?? "enem";
   const itensHistoria = gerarItensHistoria(rng, opcoes.quantidadeHistoriaItens ?? 0, banca);
   const itensMatematica = gerarItensEnemMatematica(rng, opcoes.quantidadeMatematicaEnem ?? 0, banca);
-  return { seed: opcoes.seed, math, story, itensHistoria, itensMatematica, banca, difficulty: opcoes.dificuldade };
+  return { seed: opcoes.seed, math, avisos: avisos ?? [], story, itensHistoria, itensMatematica, banca, difficulty: opcoes.dificuldade };
 }
 
 export type PromptExtra = {

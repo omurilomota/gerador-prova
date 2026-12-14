@@ -17,7 +17,7 @@ type Base = {
   contexto: string;
   enunciado: string;
   valorCorreto: number;
-  unidade: "BRL" | "km" | "kg";
+  unidade: "BRL" | "km" | "kg" | "g";
   candidatos: number[];
   explicacao: string;
 };
@@ -101,17 +101,23 @@ function consumoAgua(rng: Rng): Base {
 
 function racao(rng: Rng): Base {
   const animais = [12, 18, 24, 30][inteiro(rng, 0, 3)];
-  const porDia = inteiro(rng, 2, 4);
+  const porDia = inteiro(rng, 100, 150);
   const dias = [7, 10, 15][inteiro(rng, 0, 2)];
   const total = animais * porDia * dias;
   return {
     tema: "Proporção e consumo diário",
-    contexto: `Um criador tem ${animais} galinhas. Cada ave consome ${porDia} kg de ração por dia.`,
-    enunciado: `Quantos quilogramas de ração serão necessários para alimentar as aves por ${dias} dias?`,
+    contexto: `Um criador tem ${animais} galinhas. Cada ave consome ${porDia} g de ração por dia.`,
+    enunciado: `Quantos gramas de ração serão necessários para alimentar as aves por ${dias} dias?`,
     valorCorreto: total,
-    unidade: "kg",
-    candidatos: [animais * porDia, animais * dias, porDia * dias + animais, animais * porDia * (dias - 2)],
-    explicacao: `Total = animais × consumo por dia × dias = ${animais} × ${porDia} × ${dias} = ${total} kg.`,
+    unidade: "g",
+    // Distratores: esquecer os dias; esquecer as aves; tratar gramas como kg.
+    candidatos: [
+      animais * porDia,
+      porDia * dias,
+      Math.round(total / 1000),
+      animais * porDia * (dias - 2),
+    ],
+    explicacao: `Total = animais × consumo por dia × dias = ${animais} × ${porDia} × ${dias} = ${total} g.`,
   };
 }
 

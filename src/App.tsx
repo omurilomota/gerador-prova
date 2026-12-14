@@ -434,6 +434,17 @@ export default function App() {
       </section>
 
       {prova ? (
+        <div>
+          {prova.avisos.length > 0 ? (
+            <div className="avisos-box no-print" role="alert">
+              <strong>Avisos sobre a quantidade gerada:</strong>
+              <ul>
+                {prova.avisos.map((aviso) => (
+                  <li key={aviso}>{aviso}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         <main className="sheet" aria-label="Prova gerada">
           <div className="sheet-head">
             <h2>Prova mensal — Matemática{prova.story ? " e Leitura" : ""}</h2>
@@ -574,6 +585,7 @@ export default function App() {
             </section>
           ) : null}
         </main>
+        </div>
       ) : (
         <p style={{ color: "var(--muted)" }}>
           Escolha os temas acima e clique em <strong>Gerar prova</strong>. Dica anti-cópia: uma semente por versão (…-versao-a, …-versao-b) e uma prova por aluno ou por fileira.
