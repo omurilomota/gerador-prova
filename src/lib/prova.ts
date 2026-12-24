@@ -91,3 +91,34 @@ export function montarPromptIA(opcoes: ProvaOpcoes, extra: PromptExtra = {}): st
 
   return partes.join("\n\n");
 }
+
+export type ProvaTextoOpcoes = { incluirGabarito?: boolean };
+
+export function provaParaTexto(prova: Prova, opcoes: ProvaTextoOpcoes = {}): string {
+  const incluirGabarito = opcoes.incluirGabarito ?? true;
+  const linhas: string[] = [`PROVA — seed: ${prova.seed}`, ""];
+  prova.math.forEach((q, i) => {
+    linhas.push(`${i + 1}. ${q.statement}`, "");
+  });
+  let n = prova.math.length;
+  prova.itensHistoria.forEach((item) => {
+    n += 1;
+    linhas.push(`${n}. ${item.estimulo}`, item.comando);
+    item.alternativas.forEach((alt, j) => linhas.push(`${"ABCDEFGH"[j] || j + 1}) ${alt}`));
+    linhas.push("");
+  });
+  prova.itensMatematica.forEach((item) => {
+    n += 1;
+    linhas.push(`${n}. ${item.contexto}`, item.enunciado);
+    item.alternativas.forEach((alt, j) => linhas.push(`${"ABCDEFGH"[j] || j + 1}) ${alt}`));
+    linhas.push("");
+  });
+  if (incluirGabarito) {
+    linhas.push("GABARITO");
+    prova.math.forEach((q, i) => linhas.push(`${i + 1}. ${q.answer}${q.solution ? ` — ${q.solution}` : ""}`));
+    let k = prova.math.length;
+    prova.itensHistoria.forEach((item) => { k += 1; linhas.push(`${k}. ${item.gabarito} — ${item.corretaTexto}. ${item.explicacao}`); });
+    prova.itensMatematica.forEach((item) => { k += 1; linhas.push(`${k}. ${item.gabarito} — ${item.corretaTexto}. ${item.explicacao}`); });
+  }
+  return linhas.join(String.fromCharCode(10)).trim() + String.fromCharCode(10);
+}

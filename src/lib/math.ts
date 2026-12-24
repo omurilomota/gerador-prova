@@ -335,7 +335,26 @@ export function equacaoPrimeiroGrau(rng: Rng, id: string, difficulty: Difficulty
   };
 }
 
+
+export function regraDeTres(rng: Rng, id: string, difficulty: Difficulty = "medio"): Question {
+  const a = faixa(rng, difficulty, [2, 5], [2, 8], [3, 12]);
+  const p = faixa(rng, difficulty, [2, 5], [3, 10], [5, 20]);
+  const c = faixa(rng, difficulty, [2, 5], [2, 8], [3, 12]);
+  const b = a * p;
+  const resposta = c * p;
+  return {
+    id,
+    kind: "regra-de-tres",
+    label: "Regra de três",
+    statement: `Se ${a} unidades custam R$ ${b}, quanto custam ${c} unidades?`,
+    answer: String(resposta),
+    solution: `Se ${a} unidades custam R$ ${b}, cada unidade custa R$ ${p}. Logo, ${c} unidades custam ${c} × ${p} = R$ ${resposta}.`,
+    params: { a, b, c, resposta },
+  };
+}
+
 export const GERADORES: Record<string, Generator> = {
+  "regra-de-tres": regraDeTres,
   "raiz-quadrada-perfeita": raizQuadradaPerfeita,
   "raiz-quadrada-aproximada": raizQuadradaAproximada,
   "quadrado-perfeito": quadradoPerfeito,
@@ -355,6 +374,7 @@ export const GERADORES: Record<string, Generator> = {
 };
 
 export const TEMA_LABELS: Record<string, string> = {
+  "regra-de-tres": "Regra de três",
   "raiz-quadrada-perfeita": "Raiz quadrada exata",
   "raiz-quadrada-aproximada": "Raiz quadrada aproximada",
   "quadrado-perfeito": "Quadrado perfeito (n²)",
